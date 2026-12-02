@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-physics"
+version = "1.0.0"
+description = "Reference Python & Verilog RTL implementation of Discrete Quantum Mechanics (DQM) on the 12-neighbor cuboctahedral lattice"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["mt_ca*", "verify_checks*"]

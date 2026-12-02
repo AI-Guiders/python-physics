@@ -1,0 +1,64 @@
+# --- Python / tooling ---
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+.env
+.env.*
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- CDP / local IDE habitat (not SSOT) ---
+.cdp/
+
+# --- Ad-hoc sim & verify output (SSOT envelope: mt_ca.app.results schema) ---
+runs/*
+!runs/.gitkeep
+
+# --- Book: TeX SSOT; PDF / Up* = local build & editor state ---
+book/sources/*.aux
+book/sources/*.log
+book/sources/*.out
+book/sources/*.toc
+book/sources/*.pdf
+book/sources/*.upa
+book/sources/*.upb
+book/out/work/
+book/out/*.aux
+book/out/*.log
+book/out/*.out
+book/out/*.toc
+book/out/*__build*
+# flat legacy PDF/aux at book/out/ root (not out/pdf/)
+book/out/*.pdf
+
+# --- Data caches & torch dumps ---
+data/_cache/
+*.pt
+*.pth
+checkpoints/
+
+# --- OS junk ---
+.DS_Store
+Thumbs.db
+*~
+*.swp
+
+# --- SPICE runtime artifacts ---
+hardware/*.db
+
+# --- Verilog waveform dumps ---
+*.vcd
+
+# --- MkDocs build output & SSOT-generated book chapters / blueprints (SSOT = book/sources/) ---
+site/
+docs/books/
+docs/blueprint-book*/
