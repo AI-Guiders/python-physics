@@ -343,7 +343,7 @@ class SICarrierRows:
         lp = self.l_P
         edge_a = lp  # A1: 12 NN at l_P ⇒ cuboctahedron edge a = l_P (§8.2·geo)
         v_hv = edge_a**3 / math.sqrt(2.0)
-        vol_cubo = (8.0 / 3.0) * math.sqrt(2.0) * edge_a**3
+        vol_cubo = (5.0 / 3.0) * math.sqrt(2.0) * edge_a**3
         v_over_v_hv = vol_cubo / v_hv
         a_sq_one = edge_a**2
         a_tri_one = (math.sqrt(3.0) / 4.0) * edge_a**2
@@ -382,7 +382,7 @@ class SICarrierRows:
             "V_over_S_m": vol_cubo / s_total,
             "square_plaquette_perimeter_m": 4.0 * edge_a,
             "V_over_dV": v_over_v_hv,
-            "V_over_dV_exact": "16/3",
+            "V_over_dV_exact": "10/3",
             "V_over_S_over_l_P": (vol_cubo / s_total) / lp,
             "kappa_inscribed_1tick": kappa,
             "R_in_over_R_out_classical": r_in_classical / r_out,
@@ -409,18 +409,19 @@ class SICarrierRows:
         n_edges = 24
         kappa = KAPPA_FCC_1TICK
         lp = self.l_P
-        edge_a = lp  # A1: NN at l_P; rhombus edge = a on Voronoy cell
+        edge_a = lp  # A1: NN at l_P; Voronoy rhombus edge = sqrt(3/8) * a
         v_hv = edge_a**3 / math.sqrt(2.0)
         vol_voronoi = v_hv
-        vol_cubo = (8.0 / 3.0) * math.sqrt(2.0) * edge_a**3
+        vol_cubo = (5.0 / 3.0) * math.sqrt(2.0) * edge_a**3
         cubo_over_voronoi = vol_cubo / vol_voronoi
+        rhomb_edge = edge_a * math.sqrt(3.0 / 8.0)
         rhomb_acute_cos = 1.0 / 3.0
         rhomb_acute_sin = math.sqrt(8.0 / 9.0)  # 2√2/3
-        a_rhomb_one = edge_a**2 * rhomb_acute_sin
-        s_total = n_rhomb * a_rhomb_one
+        a_rhomb_one = (rhomb_edge**2) * rhomb_acute_sin  # (√2/4) a²
+        s_total = n_rhomb * a_rhomb_one  # 3√2 a² ⇒ V = (1/3) R_in S
         r_in = edge_a / 2.0  # perpendicular bisector to NN ⇒ |ON|/2
         r_vertex_axis = kappa * edge_a  # ±(a/√2,0,0) family
-        r_vertex_cubic = edge_a * math.sqrt(3.0 / 2.0)
+        r_vertex_cubic = rhomb_edge  # ±(a/(2√2), a/(2√2), a/(2√2)) family
         r_in_cubo_1tick = kappa * edge_a
         return {
             "anchor": "edge_a = l_P (A1); dV = Voronoy volume; hull cuboctahedron is dual partner",
@@ -433,7 +434,7 @@ class SICarrierRows:
             "n_vertices_axis": n_vert_axis,
             "n_vertices_cubic": n_vert_cubic,
             "n_edges": n_edges,
-            "rhombus_edge_m": edge_a,
+            "rhombus_edge_m": rhomb_edge,
             "rhombus_acute_cos": rhomb_acute_cos,
             "rhombus_acute_deg": math.degrees(math.acos(rhomb_acute_cos)),
             "A_rhomb_one_m2": a_rhomb_one,
@@ -444,7 +445,7 @@ class SICarrierRows:
             "V_over_dV": vol_voronoi / v_hv,
             "V_over_dV_exact": "1",
             "V_cuboctahedron_over_V_voronoi": cubo_over_voronoi,
-            "V_cuboctahedron_over_V_voronoi_exact": "16/3",
+            "V_cuboctahedron_over_V_voronoi_exact": "10/3",
             "V_over_S_m": vol_voronoi / s_total,
             "V_over_S_over_a": (vol_voronoi / s_total) / edge_a,
             "R_in_Voronoi_m": r_in,
@@ -496,16 +497,16 @@ class SICarrierRows:
                 "ratio": float(geo["V_cuboctahedron_over_V_voronoi"]),
                 "maps_to": "hull bulk / node volume",
                 "status": "inventory",
-                "mechanism": "16/3 = same ratio as cubo V/dV from hull side",
+                "mechanism": "10/3 = same ratio as cubo V/dV from hull side",
             },
             {
                 "id": "V_over_S",
                 "ratio": float(geo["V_over_S_over_a"]),
                 "at_a_eq_lP": float(geo["V_over_S_m"]),
                 "unit": "m",
-                "maps_to": "open — Voronoy compactness vs hull",
-                "status": "open",
-                "mechanism": "V/(Sa)=1/16 at a=l_P",
+                "maps_to": "Voronoy circumscribed polyhedron identity V = (1/3) R_in S",
+                "status": "derived",
+                "mechanism": "V/(Sa) = R_in/(3a) = 1/6 at a=l_P (S = 3√2 a²)",
             },
             {
                 "id": "dual_cuboctahedron",
@@ -562,7 +563,7 @@ class SICarrierRows:
             {"quantity": "R_in_1tick", "at_a_eq_lP": float(geo["R_in_1tick_m"]), "unit": "m", "from": "κ·a; square faces limit"},
             {"quantity": "A_square_one", "at_a_eq_lP": a_sq_one, "unit": "m²", "from": "□ face; Stokes B_□=Φ_□/a²"},
             {"quantity": "S_total", "at_a_eq_lP": s_total, "unit": "m²", "from": "6a²+8·(√3/4)a²"},
-            {"quantity": "V_cubo", "at_a_eq_lP": vol_cubo, "unit": "m³", "from": "(8/3)√2·a³"},
+            {"quantity": "V_cubo", "at_a_eq_lP": vol_cubo, "unit": "m³", "from": "(5/3)√2·a³"},
             {"quantity": "dV", "at_a_eq_lP": float(geo["dV_m3"]), "unit": "m³", "from": "a³/√2 FCC node"},
             {"quantity": "V/S", "at_a_eq_lP": v_over_s, "unit": "m", "from": "compactness length at a"},
         ]
@@ -612,19 +613,19 @@ class SICarrierRows:
             },
             {
                 "id": "V_at_a",
-                "ratio": (8.0 / 3.0) * math.sqrt(2.0),
+                "ratio": (5.0 / 3.0) * math.sqrt(2.0),
                 "at_a_eq_lP": vol_cubo,
                 "unit": "m³",
                 "maps_to": "open — bulk hull volume at a",
                 "status": "inventory",
-                "mechanism": "V=(8/3)√2·a³; ratio V/dV=16/3 only after both volumes",
+                "mechanism": "V=(5/3)√2·a³; ratio V/dV=10/3 only after both volumes",
             },
             {
                 "id": "V_over_dV",
                 "ratio": float(geo["V_over_dV"]),
                 "maps_to": "open — derived ratio bulk/node at a=l_P",
                 "status": "inventory",
-                "mechanism": "16/3; do not skip dimensional V and dV",
+                "mechanism": "10/3; do not skip dimensional V and dV",
             },
             {
                 "id": "V_over_S",

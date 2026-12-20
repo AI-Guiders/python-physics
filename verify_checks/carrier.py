@@ -92,7 +92,7 @@ def check_square_face_holonomy_probe(device: str = "cpu") -> dict:
         and abs(row["delta_phi_nn_vortex"]) > 0.5
         and row["phase_encoder_roundtrip_ok"]
         and row["alpha_from_E_route_open"]
-        and row["V_over_dV"] == 16.0 / 3.0
+        and abs(row["V_over_dV"] - 10.0 / 3.0) < 1e-12
     )
     return {
         "id": "Phi_square_probe",
@@ -122,7 +122,7 @@ def check_cuboctahedron_carrier(device: str = "cpu") -> dict:
     inv = row["ratio_inventory"]
     by_id = {str(r["id"]): r for r in inv}
     ok = (
-        abs(row["V_over_dV"] - 16.0 / 3.0) < 1e-12
+        abs(row["V_over_dV"] - 10.0 / 3.0) < 1e-12
         and abs(float(by_id["edge_a_anchor"]["ratio"]) - 1.0) < 1e-12
         and abs(row["edge_a_m"] - SI.l_P) / SI.l_P < 1e-12
         and abs(float(by_id["kappa_inscr_1tick"]["ratio"]) - KAPPA_FCC_1TICK) < 1e-12
@@ -359,10 +359,12 @@ def check_rhombic_dodecahedron_geometry(device: str = "cpu") -> dict:
         abs(row["V_over_dV"] - 1.0) < 1e-12
         and abs(row["edge_a_over_l_P"] - 1.0) < 1e-12
         and abs(row["R_in_over_a"] - 0.5) < 1e-12
-        and abs(row["V_cuboctahedron_over_V_voronoi"] - 16.0 / 3.0) < 1e-12
+        and abs(row["V_cuboctahedron_over_V_voronoi"] - 10.0 / 3.0) < 1e-12
         and abs(row["R_in_Voronoi_over_R_in_cuboctahedron_1tick"] - KAPPA_FCC_1TICK) < 1e-12
         and row["R_in_Voronoi_eq_kappa_times_R_in_cuboctahedron"] is True
-        and abs(row["V_over_S_over_a"] - 1.0 / 16.0) < 1e-12
+        and abs(row["V_over_S_over_a"] - 1.0 / 6.0) < 1e-12
+        and abs(row["V_voronoi_m3"] - (1.0 / 3.0) * row["R_in_Voronoi_m"] * row["S_total_m2"])
+        < 1e-12 * row["V_voronoi_m3"]
         and abs(row["R_vertex_axis_over_a"] - KAPPA_FCC_1TICK) < 1e-12
         and row["n_faces_rhomb"] == 12
         and row["n_vertices"] == 14
@@ -390,7 +392,7 @@ def check_rhombic_dodecahedron_carrier(device: str = "cpu") -> dict:
     by_id = {str(r["id"]): r for r in inv}
     ok = (
         abs(row["V_over_dV"] - 1.0) < 1e-12
-        and abs(row["V_cuboctahedron_over_V_voronoi"] - 16.0 / 3.0) < 1e-12
+        and abs(row["V_cuboctahedron_over_V_voronoi"] - 10.0 / 3.0) < 1e-12
         and abs(float(by_id["R_in_Voronoi"]["ratio"]) - 0.5) < 1e-12
         and by_id["V_over_dV"]["status"] == "derived"
         and by_id["R_in_Voronoi"]["status"] == "derived"
@@ -413,7 +415,7 @@ def check_cuboctahedron_geometry(device: str = "cpu") -> dict:
     del device
     row = SI.cuboctahedron_geometry_row()
     ok = (
-        abs(row["V_over_dV"] - 16.0 / 3.0) < 1e-12
+        abs(row["V_over_dV"] - 10.0 / 3.0) < 1e-12
         and abs(row["edge_a_over_l_P"] - 1.0) < 1e-12
         and abs(row["R_in_over_R_out_1tick"] - 1.0 / math.sqrt(2.0)) < 1e-12
         and abs(row["A_square_one_m2"] - row["edge_a_m"] ** 2) < 1e-24 * row["edge_a_m"] ** 2
@@ -835,6 +837,8 @@ def check_lean4_carrier_bridge(device: str = "cpu") -> dict:
 
     repo_root = Path(__file__).resolve().parents[1]
     lean_dir = repo_root / "lean"
+    if not lean_dir.exists():
+        lean_dir = Path(__file__).resolve().parents[2] / "lean"
     dump_path = lean_dir / "mt_carrier_lean_dump.json"
     guard_path = lean_dir / "Constructive" / "AxiomGuard.lean"
 

@@ -264,7 +264,7 @@ def square_face_holonomy_probe(
         "phase_encoder_roundtrip_rel_err": roundtrip_rel_err,
         "alpha_from_E_route_open": alpha_rel_err > 0.05,
         "phase_encoder_roundtrip_ok": roundtrip_rel_err < 1e-6,
-        "V_over_dV": 16.0 / 3.0,
+        "V_over_dV": 10.0 / 3.0,
         "kappa_1tick": 1.0 / math.sqrt(2.0),
         "alpha_geom_inv": 137.0,
         "note": "§8.2·geo probe: Phi_□ hull path; alpha from holonomy/E open DoD",
