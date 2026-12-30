@@ -553,29 +553,55 @@ def polar_edge_flux_step_q_core(
     return mu_next, div_j
 
 
+def polar_phi_pair_core(
+    p: torch.Tensor, cfg=None, *, include_even_deficit: bool = True
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Per-spinor-component gates (Φ₀, Φ₁) ∈ Z_{N_ring} without forcing both lanes to share one scalar."""
+    mod_bits = CANONICAL_CARRIER.mod_bits
+    frac_bits = CANONICAL_CARRIER.frac_bits
+    pauli_on = True if cfg is None else cfg.pauli_exclusion
+    phi_min = CANONICAL_CARRIER.dphi_min_ticks
+    n_ring = CANONICAL_CARRIER.n_ring
+    mu_both = p[..., 0::2].to(torch.int64)
+    phi_both = p[..., 1::2].to(torch.int64) % n_ring
+    p_both, _ = polar_component_phi_core(mu_both, phi_both, cfg, include_even_deficit=include_even_deficit)
+    p0, p1 = p_both[..., 0], p_both[..., 1]
+    if pauli_on:
+        p_pauli = pauli_polar_phi_core(
+            p,
+            mod_bits=mod_bits,
+            frac_bits=frac_bits,
+            phi_min=phi_min,
+            enabled=True,
+        )
+        p0 = wrap_ring_signed(p0 + p_pauli, mod_bits)
+        p1 = wrap_ring_signed(p1 + p_pauli, mod_bits)
+    return mod_lane_core(p0, mod_bits), mod_lane_core(p1, mod_bits)
+
+
 def polar_step_core(
     p_curr: torch.Tensor,
     p_past: torch.Tensor,
     cfg=None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Second-order Verlet step on the polar phase ring Z_{N_ring} (exact Z_{N_ring} rotation by addition):
+    """Second-order Verlet step on the polar phase ring Z_{N_ring} with spin-component gates (Φ₀, Φ₁):
 
-      φ_c(t+1) = (2·φ_c(t) − φ_c(t−1) + Φ(p_curr)) mod N_ring,   μ_c(t+1) = μ_c(t).
+      φ_c(t+1) = (2·φ_c(t) − φ_c(t−1) + Φ_c(p_curr)) mod N_ring,   μ_c(t+1) = μ_c(t).
     """
     mod_bits = CANONICAL_CARRIER.mod_bits if cfg is None else cfg.mod_bits
-    phi_imp = polar_phi_core(p_curr, cfg)
+    g0, g1 = polar_phi_pair_core(p_curr, cfg)
     mu0 = p_curr[..., 0]
     mu1 = p_curr[..., 2]
     phi0_next = mod_lane_core(
-        2 * p_curr[..., 1].to(torch.int64) - p_past[..., 1].to(torch.int64) + phi_imp.to(torch.int64),
+        2 * p_curr[..., 1].to(torch.int64) - p_past[..., 1].to(torch.int64) + g0.to(torch.int64),
         mod_bits,
     )
     phi1_next = mod_lane_core(
-        2 * p_curr[..., 3].to(torch.int64) - p_past[..., 3].to(torch.int64) + phi_imp.to(torch.int64),
+        2 * p_curr[..., 3].to(torch.int64) - p_past[..., 3].to(torch.int64) + g1.to(torch.int64),
         mod_bits,
     )
     p_next = torch.stack([mu0, phi0_next, mu1, phi1_next], dim=-1)
-    return p_next, p_curr, phi_imp
+    return p_next, p_curr, g0
 
 
 def polar_reverse_core(
@@ -585,15 +611,15 @@ def polar_reverse_core(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Literal reverse on the polar phase ring Z_{N_ring} without an impulse stack."""
     mod_bits = CANONICAL_CARRIER.mod_bits if cfg is None else cfg.mod_bits
-    phi_imp = polar_phi_core(p_curr, cfg)
+    g0, g1 = polar_phi_pair_core(p_curr, cfg)
     mu0 = p_curr[..., 0]
     mu1 = p_curr[..., 2]
     phi0_past = mod_lane_core(
-        2 * p_curr[..., 1].to(torch.int64) - p_next[..., 1].to(torch.int64) + phi_imp.to(torch.int64),
+        2 * p_curr[..., 1].to(torch.int64) - p_next[..., 1].to(torch.int64) + g0.to(torch.int64),
         mod_bits,
     )
     phi1_past = mod_lane_core(
-        2 * p_curr[..., 3].to(torch.int64) - p_next[..., 3].to(torch.int64) + phi_imp.to(torch.int64),
+        2 * p_curr[..., 3].to(torch.int64) - p_next[..., 3].to(torch.int64) + g1.to(torch.int64),
         mod_bits,
     )
     p_past = torch.stack([mu0, phi0_past, mu1, phi1_past], dim=-1)
