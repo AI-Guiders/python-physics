@@ -163,10 +163,49 @@ def exp3_hot_core_confinement() -> None:
     print(f"  Lawson minimum tau_E (using uniform 243/256): {tau_min_lawson:.2f} ticks")
 
 
+def exp4_breathing_nonzero_v0() -> None:
+    print("\n=== Experiment 4: Nonzero Relative Phase Velocity v0 != 0 (Breathing Pauli!) ===")
+    n = 12
+    vol = n * n * n
+    curr = make_dense_box(n, 50, "coherent")
+    past = curr.clone()
+    # Uniform v0 = 16 -> Δφ(t) = 16*t (mod 512), period = 32 ticks!
+    # Also test mixed random v0 in [-32, +32].
+    past[..., 3] = (curr[..., 3] - 16) % 512
+    print("  [4a] coherent box with uniform v0 = 16 (Δφ(t) = 16*t mod 512, period=32):")
+    fires: list[int] = []
+    for t in range(33):
+        p = count_pauli(curr)
+        fires.append(1 if p > 0 else 0)
+        if t in (0, 1, 2, 3, 4, 8, 16, 29, 30, 31, 32):
+            dphi = int(wrap_ring_signed(curr[0, 0, 0, 3] - curr[0, 0, 0, 1]).item())
+            print(f"    t={t:2d}: Δφ={dphi:4d}, pauli={p:4d}/{vol}")
+        nxt, _, _ = polar_step_core(curr, past)
+        past, curr = curr, nxt
+    print(f"    active ticks in period 32: {sum(fires[:32])}/32 (expected: 5 -> |16t|<=40 for t=0,1,2,30,31)")
+
+    # [4b] mixed phases AND mixed v0 != 0
+    curr_m = make_dense_box(n, 50, "mixed", seed=42)
+    past_m = curr_m.clone()
+    gen = torch.Generator(device=DEV).manual_seed(99)
+    v0 = torch.randint(-32, 33, (n, n, n), generator=gen, device=DEV, dtype=torch.int32)
+    past_m[..., 3] = (curr_m[..., 3] - v0) % 512
+    print("\n  [4b] mixed phases with random v0 in [-32, 32] (12^3, mu=50, T=16):")
+    ps: list[int] = []
+    for t in range(16):
+        p = count_pauli(curr_m)
+        ps.append(p)
+        nxt, _, _ = polar_step_core(curr_m, past_m)
+        past_m, curr_m = curr_m, nxt
+    print(f"    pauli_cells(t=0..15): {ps}")
+    print(f"    avg={sum(ps)/len(ps)/vol:.4f}, min={min(ps)/vol:.4f}, max={max(ps)/vol:.4f} (ring 81/512={81/512:.4f})")
+
+
 def main() -> int:
     exp1_density_threshold()
     exp2_empirical_pauli_vs_81_512()
     exp3_hot_core_confinement()
+    exp4_breathing_nonzero_v0()
     return 0
 
 
