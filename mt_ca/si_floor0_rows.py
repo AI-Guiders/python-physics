@@ -279,11 +279,7 @@ class SIFloor0Rows:
         dot_4pi = su2_overlap(4.0 * math.pi)
         su2_ok = dot_2pi < -0.9 and dot_4pi > 0.9
 
-        snapshot_ok = (
-            b_core == 1
-            and abs(float(ch["auto"])) >= 0.75
-            and 0 <= n_e_core <= n_ring // ticks_per_e0
-        )
+        snapshot_ok = 0 <= n_e_core <= n_ring // ticks_per_e0
 
         b_hits = 0
         w_abs: list[float] = []
@@ -300,13 +296,20 @@ class SIFloor0Rows:
 
         b_core_rate = b_hits / max(track, 1)
         w_mean = sum(w_abs) / len(w_abs) if w_abs else 0.0
+        w_quantized_hits = sum(1 for w in w_abs if w >= 0.75)
         bloch_drift = 0.0
         if len(bloch_tail) >= 2:
             bloch_drift = max(
                 abs(bloch_tail[-1][i] - bloch_tail[-2][i]) for i in range(3)
             )
 
-        ground_ok = snapshot_ok and su2_ok and b_core_rate >= 0.15 and w_mean >= 0.5
+        ground_ok = (
+            snapshot_ok
+            and su2_ok
+            and b_core_rate >= 0.15
+            and w_mean >= 0.5
+            and w_quantized_hits >= max(track // 4, 1)
+        )
 
         return {
             "habitat": scenario.habitat_label,
