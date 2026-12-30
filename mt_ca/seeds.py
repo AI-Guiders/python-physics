@@ -177,7 +177,7 @@ def vacuum_boil_fixed_3d(
     A diagonal ramp (dz=dy=dx=1) violates that on face-diagonal FCC links; canon
     default is a single-axis ramp (here +x only).
     """
-    _ = frac_bits
+    _ = (frac_bits, mod_bits)
     dz = int(class_dz) % n_phi
     dy = int(class_dy) % n_phi
     dx = int(class_dx) % n_phi
@@ -188,6 +188,13 @@ def vacuum_boil_fixed_3d(
         torch.arange(nx, device=device, dtype=torch.int64),
         indexing="ij",
     )
+    # Default: isotropic seam-free sub-threshold FCC vacuum (O_h symmetric, step = floor(41/2) = 20).
+    if dz == 0 and dy == 0 and dx == 1 and off == 0:
+        n_ring = 1 << phase_bits
+        half_step = heisenberg_phi_min_disc(phase_bits=phase_bits) // 2
+        phi = ((half_step * ((xx & 1) + (yy & 1) + (zz & 1))) % n_ring).to(torch.int32)
+        mu = torch.ones_like(phi, dtype=torch.int32)
+        return torch.stack([mu, phi, mu, phi], dim=-1)
     from mt_ca.fcc_boil import fcc_boiling_ramp_ok
 
     if not fcc_boiling_ramp_ok(dz, dy, dx, n_phi=n_phi):
