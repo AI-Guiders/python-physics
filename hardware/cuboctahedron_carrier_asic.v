@@ -439,7 +439,7 @@ module carrier_polar_12neighbor_cell_core #(
         .reverse_dir(reverse_dir),
         .init_curr(init_p0),
         .init_prev(init_q0),
-        .phi_accel(selected_field_gate),
+        .phi_accel(gate_lane0),
         .phi_curr(p0_curr),
         .phi_prev(q0_prev)
     );
@@ -450,7 +450,7 @@ module carrier_polar_12neighbor_cell_core #(
         .reverse_dir(reverse_dir),
         .init_curr(init_p1),
         .init_prev(init_q1),
-        .phi_accel(selected_field_gate),
+        .phi_accel(gate_lane1),
         .phi_curr(p1_curr),
         .phi_prev(q1_prev)
     );
