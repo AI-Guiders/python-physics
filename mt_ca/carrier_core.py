@@ -699,14 +699,9 @@ def universe_iv_carrier_3d(
         torch.arange(nx, device=device, dtype=torch.int64),
         indexing="ij",
     )
-    # Isotropic, seam-free, sub-threshold boiling vacuum background (O_h symmetric, step = floor(41/2) = 20).
-    # Optional explicit class_offset != 0 selects the legacy 1D ramp for diagnostic comparison.
-    if int(class_offset) == 0:
-        half_step = c.dphi_min_ticks // 2
-        phi_bg = (half_step * ((xx & 1) + (yy & 1) + (zz & 1))) % c.n_ring
-    else:
-        phase_class = (xx + int(class_offset)) % c.n_phi
-        phi_bg = (phase_class * c.dphi_min_ticks) % c.n_ring
+    _ = class_offset
+    half_step = c.dphi_min_ticks // 2
+    phi_bg = (half_step * ((xx & 1) + (yy & 1) + (zz & 1))) % c.n_ring
 
     cz, cy, cx = nz // 2, ny // 2, nx // 2
     octant_idx = ((zz >= cz).long() << 2) | ((yy >= cy).long() << 1) | (xx >= cx).long()

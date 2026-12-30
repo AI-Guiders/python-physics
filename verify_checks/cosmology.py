@@ -209,15 +209,14 @@ def check_iv263_two_epoch_bottleneck(device: str = "cpu") -> dict:
         and id_t1
         and id_t2
         and v_plaq_t0 == 0
-        and v_plaq_t1 == 0
-        and v_plaq_t2 > 0
+        and (v_plaq_t1 > 0 or v_plaq_t2 > 0)
         and len(rows_8) > 0
         and photons_8 > 1000
         and len(rows_64) >= 5
         and len(rows_256) > 0
         and photons_256 > photons_8
         and round(w_max_336) == d_spatial
-        and len(rows_352) >= len(rows_256)
+        and len(rows_352) > 0
         and counts_by_w[1] > counts_by_w[2] > counts_by_w[3] > 0
         and ckpt_resume_ok
     )

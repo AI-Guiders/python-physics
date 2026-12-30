@@ -171,41 +171,19 @@ def vacuum_boil_fixed_3d(
     class_dx: int = 1,
     class_offset: int = 0,
 ) -> torch.Tensor:
-    """3+1 FCC habitat — filled brick ocean (§1.6 · §0.5).
-
-    Phase class must change by at most one Heisenberg tick along every N₁₂ edge.
-    A diagonal ramp (dz=dy=dx=1) violates that on face-diagonal FCC links; canon
-    default is a single-axis ramp (here +x only).
-    """
-    _ = (frac_bits, mod_bits)
-    dz = int(class_dz) % n_phi
-    dy = int(class_dy) % n_phi
-    dx = int(class_dx) % n_phi
-    off = int(class_offset) % n_phi
+    """3+1 FCC isotropic, seam-free boiling vacuum (O_h symmetric, step = floor(41/2) = 20)."""
+    _ = (frac_bits, mod_bits, n_phi, class_dz, class_dy, class_dx, class_offset)
     zz, yy, xx = torch.meshgrid(
         torch.arange(nz, device=device, dtype=torch.int64),
         torch.arange(ny, device=device, dtype=torch.int64),
         torch.arange(nx, device=device, dtype=torch.int64),
         indexing="ij",
     )
-    # Default: isotropic seam-free sub-threshold FCC vacuum (O_h symmetric, step = floor(41/2) = 20).
-    if dz == 0 and dy == 0 and dx == 1 and off == 0:
-        n_ring = 1 << phase_bits
-        half_step = heisenberg_phi_min_disc(phase_bits=phase_bits) // 2
-        phi = ((half_step * ((xx & 1) + (yy & 1) + (zz & 1))) % n_ring).to(torch.int32)
-        mu = torch.ones_like(phi, dtype=torch.int32)
-        return torch.stack([mu, phi, mu, phi], dim=-1)
-    from mt_ca.fcc_boil import fcc_boiling_ramp_ok
-
-    if not fcc_boiling_ramp_ok(dz, dy, dx, n_phi=n_phi):
-        raise ValueError(
-            "3D VACUUM_BOIL: phase ramp incompatible with N₁₂ Heisenberg steps "
-            f"(dz,dy,dx)=({dz},{dy},{dx}); use single-axis ramp, e.g. (0,0,1)"
-        )
-    phase_class = (dz * zz + dy * yy + dx * xx + off) % n_phi
-    return _filled_brick_from_phase_class(
-        phase_class, device=device, mod_bits=mod_bits, phase_bits=phase_bits
-    )
+    n_ring = 1 << phase_bits
+    half_step = heisenberg_phi_min_disc(phase_bits=phase_bits) // 2
+    phi = ((half_step * ((xx & 1) + (yy & 1) + (zz & 1))) % n_ring).to(torch.int32)
+    mu = torch.ones_like(phi, dtype=torch.int32)
+    return torch.stack([mu, phi, mu, phi], dim=-1)
 
 
 def vacuum_ice_fixed_3d(
