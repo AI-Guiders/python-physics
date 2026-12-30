@@ -19,7 +19,13 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from mt_ca.bn_visibility import bn_visibility_metrics  # noqa: E402
-from mt_ca.carrier_core import polar_step_core, wrap_ring_signed  # noqa: E402
+from mt_ca.carrier_core import (  # noqa: E402
+    mod_lane_core,
+    pauli_polar_phi_core,
+    polar_component_phi_core,
+    polar_step_core,
+    wrap_ring_signed,
+)
 
 DEV = torch.device("cpu")
 RING_MASK = 511
@@ -201,11 +207,80 @@ def exp4_breathing_nonzero_v0() -> None:
     print(f"    avg={sum(ps)/len(ps)/vol:.4f}, min={min(ps)/vol:.4f}, max={max(ps)/vol:.4f} (ring 81/512={81/512:.4f})")
 
 
+def polar_split_step(p_curr: torch.Tensor, p_past: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Un-fused variant: send component impulse (p0 + pauli) to lane 0 and (p1 + pauli) to lane 1."""
+    mu_both = p_curr[..., 0::2].to(torch.int64)
+    phi_both = p_curr[..., 1::2].to(torch.int64) % 512
+    p_both, _ = polar_component_phi_core(mu_both, phi_both, None, include_even_deficit=True)
+    p0, p1 = p_both[..., 0], p_both[..., 1]
+    pauli = pauli_polar_phi_core(p_curr, mod_bits=9, frac_bits=6, phi_min=41, enabled=True)
+    g0 = mod_lane_core(wrap_ring_signed(p0 + pauli, 9), 9)
+    g1 = mod_lane_core(wrap_ring_signed(p1 + pauli, 9), 9)
+    phi0_next = mod_lane_core(2 * p_curr[..., 1].to(torch.int64) - p_past[..., 1].to(torch.int64) + g0, 9)
+    phi1_next = mod_lane_core(2 * p_curr[..., 3].to(torch.int64) - p_past[..., 3].to(torch.int64) + g1, 9)
+    p_next = torch.stack([p_curr[..., 0], phi0_next, p_curr[..., 2], phi1_next], dim=-1)
+    return p_next, p_curr, g0, g1
+
+
+def polar_split_reverse(p_curr: torch.Tensor, p_next: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    mu_both = p_curr[..., 0::2].to(torch.int64)
+    phi_both = p_curr[..., 1::2].to(torch.int64) % 512
+    p_both, _ = polar_component_phi_core(mu_both, phi_both, None, include_even_deficit=True)
+    p0, p1 = p_both[..., 0], p_both[..., 1]
+    pauli = pauli_polar_phi_core(p_curr, mod_bits=9, frac_bits=6, phi_min=41, enabled=True)
+    g0 = mod_lane_core(wrap_ring_signed(p0 + pauli, 9), 9)
+    g1 = mod_lane_core(wrap_ring_signed(p1 + pauli, 9), 9)
+    phi0_past = mod_lane_core(2 * p_curr[..., 1].to(torch.int64) - p_next[..., 1].to(torch.int64) + g0, 9)
+    phi1_past = mod_lane_core(2 * p_curr[..., 3].to(torch.int64) - p_next[..., 3].to(torch.int64) + g1, 9)
+    p_past = torch.stack([p_curr[..., 0], phi0_past, p_curr[..., 2], phi1_past], dim=-1)
+    return p_past, p_curr
+
+
+def exp5_fused_vs_split_ab() -> None:
+    print("\n=== Experiment 5: A/B Test — Fused gate vs Split (p0, p1) gates (12^3, mu=50, mixed, v0=0) ===")
+    n = 12
+    vol = n * n * n
+    seed_s = make_dense_box(n, 50, "mixed", seed=42)
+
+    # A: fused
+    ca, pa = seed_s.clone(), seed_s.clone()
+    ps_a: list[int] = []
+    ne_a: list[float] = []
+    for _ in range(16):
+        ps_a.append(count_pauli(ca))
+        na, _, ga = polar_step_core(ca, pa)
+        ne_a.append(float((torch.abs(wrap_ring_signed(ga)) // DPHI_DISC).to(torch.float64).mean().item()))
+        pa, ca = ca, na
+
+    # B: split (plus exact reversibility check!)
+    cb, pb = seed_s.clone(), seed_s.clone()
+    ps_b: list[int] = []
+    ne_b: list[float] = []
+    for _ in range(16):
+        ps_b.append(count_pauli(cb))
+        nb, _, g0, _ = polar_split_step(cb, pb)
+        ne_b.append(float((torch.abs(wrap_ring_signed(g0)) // DPHI_DISC).to(torch.float64).mean().item()))
+        pb, cb = cb, nb
+    # Reverse 16 ticks and verify exact bit-for-bit restoration!
+    rc, rn = pb.clone(), cb.clone()
+    for _ in range(16):
+        rp, _ = polar_split_reverse(rc, rn)
+        rc, rn = rp, rc
+    rev_ok = bool(torch.equal(rn, seed_s) and torch.equal(rc, seed_s))
+
+    print(f"  [A fused] pauli(t=0..15): {ps_a}")
+    print(f"            avg_pauli={sum(ps_a)/len(ps_a)/vol:.4f} (min={min(ps_a)} max={max(ps_a)}) avg_nE={sum(ne_a)/len(ne_a):.3f}")
+    print(f"  [B split] pauli(t=0..15): {ps_b}")
+    print(f"            avg_pauli={sum(ps_b)/len(ps_b)/vol:.4f} (min={min(ps_b)} max={max(ps_b)}) avg_nE={sum(ne_b)/len(ne_b):.3f}")
+    print(f"  [B split] exact 16-tick forward+reverse bit-exact: {rev_ok}")
+
+
 def main() -> int:
     exp1_density_threshold()
     exp2_empirical_pauli_vs_81_512()
     exp3_hot_core_confinement()
     exp4_breathing_nonzero_v0()
+    exp5_fused_vs_split_ab()
     return 0
 
 
