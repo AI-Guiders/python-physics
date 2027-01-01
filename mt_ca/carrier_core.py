@@ -553,61 +553,6 @@ def polar_edge_flux_step_q_core(
     return mu_next, div_j
 
 
-def polar_edge_flux_step_q_exact(
-    q: torch.Tensor,
-    phi: torch.Tensor,
-    cfg=None,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Exact conservative edge-flux transport of cell weight q (zero isqrt truncation loss).
-
-    Enforces A5 (q >= 1) and A7 (q <= q_max = 4096) via `// n_links` on all incident edges.
-    """
-    from mt_ca.laplacian import _FCC_OFFSETS, stencil_n_links
-
-    mod_bits = CANONICAL_CARRIER.mod_bits
-    frac_bits = CANONICAL_CARRIER.frac_bits
-    stencil = "fcc" if cfg is None else cfg.stencil
-
-    n_ring = 1 << mod_bits
-    q_sq = face_quadrant_ticks(mod_bits)
-    n_links = stencil_n_links(stencil)
-    q_max = 1 << (2 * frac_bits)
-    _, sv = ring_face_lut_core(n_ring, q.device)
-
-    q_i = q.to(torch.int64)
-    mu = isqrt_int64(q_i)
-    div_j = torch.zeros_like(q_i, dtype=torch.int64)
-
-    if stencil == "fcc":
-        for dz, dy, dx in _FCC_OFFSETS[:6]:
-            mu_n = torch.roll(torch.roll(torch.roll(mu, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            phi_n = torch.roll(torch.roll(torch.roll(phi.to(torch.int64), shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            dphi_xy = (phi.to(torch.int64) - phi_n) % n_ring
-            j_raw = (mu * mu_n * sv[dphi_xy]) // (n_links * q_sq)
-            q_n = torch.roll(torch.roll(torch.roll(q_i, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            cap_pos = torch.minimum((q_i - 1) // n_links, (q_max - q_n) // n_links)
-            cap_neg = torch.minimum((q_n - 1) // n_links, (q_max - q_i) // n_links)
-            j_edge = torch.where(j_raw >= 0, torch.minimum(j_raw, cap_pos), -torch.minimum(-j_raw, cap_neg))
-            j_back = torch.roll(torch.roll(torch.roll(j_edge, shifts=-dz, dims=-3), shifts=-dy, dims=-2), shifts=-dx, dims=-1)
-            div_j = div_j + j_edge - j_back
-    elif stencil in ("n4", "hex"):
-        for dy, dx in ((-1, 0), (0, 1)):
-            mu_n = torch.roll(torch.roll(mu, shifts=dy, dims=-2), shifts=dx, dims=-1)
-            phi_n = torch.roll(torch.roll(phi.to(torch.int64), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            dphi_xy = (phi.to(torch.int64) - phi_n) % n_ring
-            j_raw = (mu * mu_n * sv[dphi_xy]) // (n_links * q_sq)
-            q_n = torch.roll(torch.roll(q_i, shifts=dy, dims=-2), shifts=dx, dims=-1)
-            cap_pos = torch.minimum((q_i - 1) // n_links, (q_max - q_n) // n_links)
-            cap_neg = torch.minimum((q_n - 1) // n_links, (q_max - q_i) // n_links)
-            j_edge = torch.where(j_raw >= 0, torch.minimum(j_raw, cap_pos), -torch.minimum(-j_raw, cap_neg))
-            j_back = torch.roll(torch.roll(j_edge, shifts=-dy, dims=-2), shifts=-dx, dims=-1)
-            div_j = div_j + j_edge - j_back
-    else:
-        raise ValueError(f"Unknown stencil: {stencil!r}")
-
-    return q_i - div_j, div_j
-
-
 def pauli_edge_flux_step_q_nocap(
     q: torch.Tensor,
     phi: torch.Tensor,
