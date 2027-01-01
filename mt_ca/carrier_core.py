@@ -608,6 +608,62 @@ def polar_edge_flux_step_q_exact(
     return q_i - div_j, div_j
 
 
+def pauli_edge_flux_step_q_nocap(
+    q: torch.Tensor,
+    phi: torch.Tensor,
+    cfg=None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Parameter-free Pauli-vacuum edge-flux transport on O_2(3) (ZERO cap, clamp, or mod W).
+
+    Matches `lean/Constructive/PauliTransport.lean` (`pauliFlux`, `pauli_step_in_bounds`):
+      den = n_links * q_sq * q_max  (= 12 * 128 * 4096 = 6_291_456 on FCC).
+      J(x->y) =  ((q_x - 1) * (q_max - q_y) * s)     // den   if s >= 0
+                -((q_y - 1) * (q_max - q_x) * (-s))  // den   if s < 0
+    Guarantees A3 (sum div_j == 0), A5 (q >= 1), A7 (q <= q_max) purely by algebra.
+    """
+    from mt_ca.laplacian import _FCC_OFFSETS, stencil_n_links
+
+    mod_bits = CANONICAL_CARRIER.mod_bits
+    frac_bits = CANONICAL_CARRIER.frac_bits
+    stencil = "fcc" if cfg is None else cfg.stencil
+
+    n_ring = 1 << mod_bits
+    q_sq = face_quadrant_ticks(mod_bits)
+    n_links = stencil_n_links(stencil)
+    q_max = 1 << (2 * frac_bits)
+    den = n_links * q_sq * q_max
+    _, sv = ring_face_lut_core(n_ring, q.device)
+
+    q_i = q.to(torch.int64)
+    phi_i = phi.to(torch.int64)
+    div_j = torch.zeros_like(q_i, dtype=torch.int64)
+
+    if stencil == "fcc":
+        for dz, dy, dx in _FCC_OFFSETS[:6]:
+            q_n = torch.roll(torch.roll(torch.roll(q_i, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
+            phi_n = torch.roll(torch.roll(torch.roll(phi_i, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
+            s = sv[(phi_i - phi_n) % n_ring]
+            j_pos = ((q_i - 1) * (q_max - q_n) * s) // den
+            j_neg = -(((q_n - 1) * (q_max - q_i) * (-s)) // den)
+            j_edge = torch.where(s >= 0, j_pos, j_neg)
+            j_back = torch.roll(torch.roll(torch.roll(j_edge, shifts=-dz, dims=-3), shifts=-dy, dims=-2), shifts=-dx, dims=-1)
+            div_j = div_j + j_edge - j_back
+    elif stencil in ("n4", "hex"):
+        for dy, dx in ((-1, 0), (0, 1)):
+            q_n = torch.roll(torch.roll(q_i, shifts=dy, dims=-2), shifts=dx, dims=-1)
+            phi_n = torch.roll(torch.roll(phi_i, shifts=dy, dims=-2), shifts=dx, dims=-1)
+            s = sv[(phi_i - phi_n) % n_ring]
+            j_pos = ((q_i - 1) * (q_max - q_n) * s) // den
+            j_neg = -(((q_n - 1) * (q_max - q_i) * (-s)) // den)
+            j_edge = torch.where(s >= 0, j_pos, j_neg)
+            j_back = torch.roll(torch.roll(j_edge, shifts=-dy, dims=-2), shifts=-dx, dims=-1)
+            div_j = div_j + j_edge - j_back
+    else:
+        raise ValueError(f"Unknown stencil: {stencil!r}")
+
+    return q_i - div_j, div_j
+
+
 def polar_phi_pair_core(
     p: torch.Tensor, cfg=None, *, include_even_deficit: bool = True
 ) -> tuple[torch.Tensor, torch.Tensor]:
