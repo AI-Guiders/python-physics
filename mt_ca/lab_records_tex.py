@@ -34,6 +34,7 @@ def _fragment_header() -> str:
 def build_si_pdg_table_latex(*, device: str = "cpu") -> str:
     del device
     from mt_ca.si_constants import (
+        CODATA_ALPHA_INV,
         M_ELECTRON_GEV_PDG,
         M_HIGGS_GEV_PDG,
         M_NEUTRON_GEV_PDG,
@@ -64,9 +65,9 @@ def build_si_pdg_table_latex(*, device: str = "cpu") -> str:
             row(r"$m_n$ [GeV]", float(n["m_n_GeV"]), M_NEUTRON_GEV_PDG, float(n["m_n_rel_err"]), "Neutron\\_mass", 4),
             row(
                 r"$\alpha^{-1}$",
-                1.0 / float(br["alpha_preferred"]),
-                137.035999177,
-                abs(1.0 / float(br["alpha_preferred"]) - 137.035999177) / 137.035999177,
+                1.0 / float(br["alpha_fs"]),
+                CODATA_ALPHA_INV,
+                abs(1.0 / float(br["alpha_fs"]) - CODATA_ALPHA_INV) / CODATA_ALPHA_INV,
                 "Alpha\\_si\\_bridge",
                 6,
             ),

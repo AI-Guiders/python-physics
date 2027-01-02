@@ -44,7 +44,7 @@ class SIAlphaProbeRows:
         m_e = self.m_e_CODATA
         hL = self.l_P
         # CODATA α (measured); fundamentals kept separate for ppm compare
-        alpha_codata = 7.2973525693e-3
+        alpha_codata = self.alpha_codata
         alpha_codata_inv = 1.0 / alpha_codata
         N_c = self.hbar / (m_e * self.c * hL)
         N_c0 = self.hbar / (m_e * self.c0 * hL)
@@ -123,7 +123,7 @@ class SIAlphaProbeRows:
         n_hier = 8.0
         a0_m = 5.29177210903e-11
         n_a0 = a0_m / self.l_P
-        alpha_codata = 7.2973525693e-3
+        alpha_codata = self.alpha_codata
         m_p_gev = self.E_P / EV_J / 1e9
         # closed-form bare
         k_bare = n_phi / (n_a0 * math.sqrt(math.pi / 2.0))
@@ -244,7 +244,7 @@ class SIAlphaProbeRows:
         n_hier = 8.0
         n_phi = 13.0
         n_tri = 8.0
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         f0 = self.F_0
         f_p = self.c**4 / self.G
         m_target = f0 / (alpha_c * f_p)
@@ -321,8 +321,8 @@ class SIAlphaProbeRows:
             "alpha_M96": a96,
             "alpha_M96_inv": 1.0 / a96,
             "vs_codata_ppm_M96": (a96 - alpha_c) / alpha_c * 1e6,
-            "alpha_M97": a97,
-            "alpha_M97_inv": 1.0 / a97,
+            "alpha_coarse": a97,
+            "alpha_coarse_inv": 1.0 / a97,
             "vs_codata_ppm_M97": (a97 - alpha_c) / alpha_c * 1e6,
             "alpha_pi_ansatz": self.alpha_fs,
             "vs_codata_ppm_pi": (self.alpha_fs - alpha_c) / alpha_c * 1e6,
@@ -360,7 +360,7 @@ class SIAlphaProbeRows:
         phase_sat = self.phase_saturation
         residue = self.planck_hole_phase_residue
         alpha = self.alpha_fs
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         four_pi = 4.0 * math.pi
         inventory: list[dict[str, str | float | bool]] = [
             {
@@ -467,7 +467,7 @@ class SIAlphaProbeRows:
         kappa = KAPPA_FCC_1TICK
         k_link = 1.0 / n12
         alpha_geom_inv = n12 * (n12 + 1) - n_tri - 2 * n_sq + 1
-        alpha_c = 7.2973525693e-3  # score only
+        alpha_c = self.alpha_codata  # score only
         pi_tower_inv = 4.0 * math.pi**3 + math.pi**2 + math.pi
 
         def scored(name: str, a: float, status: str) -> dict[str, float | str]:
@@ -540,7 +540,7 @@ class SIAlphaProbeRows:
         Optics: charge↔vacuum coupling, F₀ landing, hop ladder, and QM mass defect
         are one α. Deriving any one without α derives all.
         """
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         hop = self.alpha_hop_ladder_row()
         n_a0 = float(hop["N_a0_Bohr"])
         kappa = KAPPA_FCC_1TICK
@@ -625,7 +625,7 @@ class SIAlphaProbeRows:
         Still OPEN: M and/or N_a0 from g/shell without α. Identity unifies
         F-ask, H-ask, and QM mass-defect into one Arg balance equation.
         """
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         kappa = KAPPA_FCC_1TICK
         hop = self.alpha_hop_ladder_row()
         n_a0 = float(hop["N_a0_Bohr"])
@@ -750,7 +750,7 @@ class SIAlphaProbeRows:
 
         One-loop vs CODATA ae ≈ +1516 ppm (higher loops); identity 2αr holds exact.
         """
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         # CODATA 2018 ae (electron)
         ae_codata = 1.15965218128e-3
         dphi = DELTA_PHI_MIN
@@ -858,7 +858,7 @@ class SIAlphaProbeRows:
         # wrong-scale / circular candidates (report only)
         bath = self.vacuum_bath_row()
         z_sq = float(bath["z_sq_natural_vac"])
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         ae_codata = 1.15965218128e-3
         ae_from_alpha = alpha_c * two_r  # Schwinger 1-loop via identity
         inventory: list[dict[str, str | float | bool]] = [
@@ -1005,7 +1005,7 @@ class SIAlphaProbeRows:
         n_hier = 8
         n_ring = 1 << int(math.floor(2.0 * math.pi / math.log(2.0)))  # 512
         kappa = KAPPA_FCC_1TICK
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         ae_codata = 1.15965218128e-3
         ae_1loop = alpha_c * two_r
         # α-free geometric candidates (report ppm vs CODATA ae)
@@ -1142,10 +1142,10 @@ class SIAlphaProbeRows:
           • REJECT inventing α from R_K without μ₀/ε₀ bridge (SI dress).
           • Same OPEN: discrete coupling fraction (or lab α via any door).
         """
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         r = DELTA_PHI_MIN / (2.0 * math.pi)
-        # CODATA-ish anchors (SI exact e,h,c; R_∞ 2018/2022 class)
-        r_inf_codata = 10973731.568160  # m⁻¹
+        # CODATA anchors (SI exact e,h,c; R_∞ from the same CODATA set as alpha_codata)
+        r_inf_codata = self.r_inf_codata  # m⁻¹
         m_e = self.m_e_CODATA
         hbar = self.hbar
         c = self.c
@@ -1165,12 +1165,12 @@ class SIAlphaProbeRows:
         d_spatial = 3
         d_soft = 7
         n_hb = (1 << planck_cell_bit_budget().frac_bits) - 1  # 63
-        alpha_pref = self.alpha_preferred
-        lambar_ly_over_a0 = float(d_spatial - 1) / alpha_pref
+        alpha_fs = self.alpha_fs
+        lambar_ly_over_a0 = float(d_spatial - 1) / alpha_fs
         lambar_ir_windows_over_a0 = (
-            float(n_hb) / alpha_pref,
-            float((d_spatial - 1) * n_hb) / alpha_pref,
-            float(d_soft * n_hb) / alpha_pref,
+            float(n_hb) / alpha_fs,
+            float((d_spatial - 1) * n_hb) / alpha_fs,
+            float(d_soft * n_hb) / alpha_fs,
         )
         inventory: list[dict[str, str | float | bool]] = [
             {
@@ -1269,8 +1269,8 @@ class SIAlphaProbeRows:
             and abs((r_inf_from_phase_residue - r_inf_codata) / r_inf_codata) < 1e-8
             and abs((alpha_from_hall_legacy - alpha_c) / alpha_c) < 1e-8
             and abs(alpha2_hop / (alpha_c * alpha_c) - 1.0) < 1e-12
-            and abs(lambar_ly_over_a0 * alpha_pref - float(d_spatial - 1)) < 1e-15
-            and [int(round(x * alpha_pref)) for x in lambar_ir_windows_over_a0] == [63, 126, 441],
+            and abs(lambar_ly_over_a0 * alpha_fs - float(d_spatial - 1)) < 1e-15
+            and [int(round(x * alpha_fs)) for x in lambar_ir_windows_over_a0] == [63, 126, 441],
             "note": (
                 "Rydberg: R_∞=α²·r/λ̄_C (T circle 2π via r); M-layer π-free λ̄_Ly/a₀=2/α, "
                 "IR windows λ̄^(+1,0,-1)/a₀={63,126,441}/α. Hall: R_K exact SI-2019."
@@ -1296,7 +1296,7 @@ class SIAlphaProbeRows:
           • Same OPEN: coupling fraction / live Φ_□ — not face-area α.
         """
         geo = self.cuboctahedron_geometry_row()
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         w_sq = float(geo["A_square_over_A_total"])
         w_tri = float(geo["A_triangle_over_A_total"])
         v_sa = float(geo["V_over_S_over_l_P"])

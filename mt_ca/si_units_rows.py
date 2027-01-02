@@ -44,7 +44,7 @@ class SIUnitsRows:
         n_phi = 13.0
         n_hier = 8.0
         alpha_geom_inv = 137.0
-        alpha_codata = 7.2973525693e-3
+        alpha_codata = self.alpha_codata
         m_p_gev = self.E_P / EV_J / 1e9
         n_c = self.m_P / self.m_e_CODATA
         n_a0_opt = 5.29177210903e-11 / self.l_P
@@ -276,8 +276,8 @@ class SIUnitsRows:
         prot = self.proton_mass_row()
         m_hat = int(coul["M"])
         kappa = float(coul["kappa"])
-        alpha_0 = float(soft["alpha_coarse"])  # kappa / M_hat : leading estimate of alpha_fs
-        alpha_fs = float(soft["alpha_pref"])
+        alpha_coarse = float(soft["alpha_coarse"])  # kappa / M_hat : leading estimate of alpha_fs
+        alpha_fs = float(soft["alpha_fs"])
         alpha_codata = float(soft["alpha_codata"])
         seven = float(soft["seven_N4_plus_SU2"])
         soft_unit = float(soft["soft_unit"])
@@ -314,15 +314,15 @@ class SIUnitsRows:
 
         model = chain(m_e_model, m_p_model)
         codata = chain(m_e_codata, m_p_codata)
-        be_bohr_form = 0.5 * alpha_0 * alpha_0 * m_e_model * c * c
-        ratio = alpha_fs / alpha_0 - 1.0
-        term_1 = alpha_0 / seven
+        be_bohr_form = 0.5 * alpha_coarse * alpha_coarse * m_e_model * c * c
+        ratio = alpha_fs / alpha_coarse - 1.0
+        term_1 = alpha_coarse / seven
         closed = (1.0 + kappa / (seven * m_hat)) / (
             1.0 - kappa**3 / (seven * m_hat**3) - soft_unit / (seven * m_hat**4)
         ) - 1.0
         identity_force = f0 * h_l / e0 - 1.0
-        identity_alpha0 = alpha_0 / (kappa / m_hat) - 1.0
-        identity_hops = model["N_a0_hops"] * alpha_0 / model["N_c"] - 1.0
+        identity_alpha0 = alpha_coarse / (kappa / m_hat) - 1.0
+        identity_hops = model["N_a0_hops"] * alpha_coarse / model["N_c"] - 1.0
         identity_be = (e0 / (2.0 * m_hat * model["N_a0_hops"])) / be_bohr_form - 1.0
         single_term_rel = (ratio - term_1) / term_1
         checks_ok = (
@@ -333,7 +333,7 @@ class SIUnitsRows:
             and abs(identity_be) < 1e-12
             and abs(closed - ratio) < 1e-12
             and abs(single_term_rel) < 1e-4
-            and abs(1.0 / alpha_0 - m_hat * math.sqrt(2.0)) < 1e-9
+            and abs(1.0 / alpha_coarse - m_hat * math.sqrt(2.0)) < 1e-9
         )
         return {
             "theorem": "§8.2·H·Bohr — N_a0 = 2 M_hat kappa N_c from M parts; a0/lambar_C = M_hat sqrt(2)",
@@ -346,8 +346,8 @@ class SIUnitsRows:
             "E0_J": e0,
             "F0_hL_over_E0": f0 * h_l / e0,
             "alpha_fs_input": False,
-            "alpha_coarse": alpha_0,
-            "alpha_coarse_inv": 1.0 / alpha_0,
+            "alpha_coarse": alpha_coarse,
+            "alpha_coarse_inv": 1.0 / alpha_coarse,
             "alpha_fs": alpha_fs,
             "alpha_fs_inv": 1.0 / alpha_fs,
             "model": model,
@@ -363,7 +363,7 @@ class SIUnitsRows:
             "single_term_ppm": term_1 * 1.0e6,
             "single_term_rel_mismatch": single_term_rel,
             "soft_face_closed_form_minus_1": closed,
-            "gap_vs_codata_ppm": (alpha_codata / alpha_0 - 1.0) * 1.0e6,
+            "gap_vs_codata_ppm": (alpha_codata / alpha_coarse - 1.0) * 1.0e6,
             "leading_term_closed": True,
             "residual_open": "alpha_coarse/7 : M-origin of 7 (1+n_square = n_triangle-1 = 4+3)",
             "checks_ok": bool(checks_ok),
@@ -385,7 +385,7 @@ class SIUnitsRows:
         """
         import numpy as np
 
-        alpha = float(self.alpha_preferred)
+        alpha = float(self.alpha_fs)
         z_val = 1
         k_max = 1500
         tail = 400_000
@@ -498,7 +498,7 @@ class SIUnitsRows:
         meter = self.alpha_meter_na0_bridge_row()
         anchor = self.anchor_a_is_l_P_row()
         hop = self.alpha_hop_ladder_row()
-        a = float(self.alpha_preferred)
+        a = float(self.alpha_fs)
         n_a0 = float(meter["N_a0_predicted"])
         n_c = float(meter["N_c"])
         inventory = [
@@ -543,7 +543,7 @@ class SIUnitsRows:
         return {
             "theorem": "§8.2·meter·decouple — SI metre ∉ M",
             "method": "after α seal: assert hop-only lengths; metre = T-export only",
-            "alpha_preferred": a,
+            "alpha_fs": a,
             "N_c": n_c,
             "N_a0_predicted": n_a0,
             "N_a0_optical_T": float(hop["N_a0_Bohr"]),
@@ -566,7 +566,7 @@ class SIUnitsRows:
                 m_board_ok
                 and bool(meter["checks_ok"])
                 and bool(meter["alpha_path_closed"])
-                and abs(a - float(soft["alpha_pref"])) < 1e-15
+                and abs(a - float(soft["alpha_fs"])) < 1e-15
             ),
             "note": (
                 "Cooler seal: SI metre is fully off the M board. "
@@ -593,7 +593,7 @@ class SIUnitsRows:
         up = self.alpha_upstairs_mass_probe_row()
         meter = self.alpha_meter_na0_bridge_row()
         anchor = self.anchor_a_is_l_P_row()
-        a = float(self.alpha_preferred)
+        a = float(self.alpha_fs)
         lp = float(self.l_P)
         tp = float(self.t_P)  # textbook Planck time; hT = κ·t_P
         c_macro = float(self.c)
@@ -663,7 +663,7 @@ class SIUnitsRows:
             "l_P": lp,
             "t_P": tp,
             "c": c_macro,
-            "alpha_preferred": a,
+            "alpha_fs": a,
             "N_c": n_c,
             "N_Compton": n_compton,
             "N_a0": n_a0,
@@ -683,7 +683,7 @@ class SIUnitsRows:
                 and id_a0
                 and id_re
                 and id_alpha
-                and abs(a - float(soft["alpha_pref"])) < 1e-15
+                and abs(a - float(soft["alpha_fs"])) < 1e-15
             ),
             "note": (
                 "Length unit defined: [L]=[V][T] ⇒ l_P=c·t_P=√(ħG/c³); "
@@ -1021,7 +1021,7 @@ class SIUnitsRows:
             "theorem": "§8.2·Coulomb·M-native — F=n1 n2 F₀/(M N²)",
             "M": m,
             "kappa": kappa,
-            "alpha_T": alpha,
+            "alpha_coarse": alpha,
             "F_NN_over_F0": 1.0 / m,
             "F_NN_over_FP": f_nn_over_fp,
             "identity_alpha_equals_F_NN_over_FP": abs(alpha - f_nn_over_fp) < 1e-15,

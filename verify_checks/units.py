@@ -51,7 +51,7 @@ def check_na0_from_carrier(device: str = "cpu") -> dict:
     }
 
 def check_na0_h_carrier(device: str = "cpu") -> dict:
-    """§8.2·H — carrier inventory for N_a0; leading term from M closed, residual alpha_0/7 OPEN."""
+    """§8.2·H — carrier inventory for N_a0; leading term from M closed, residual alpha_coarse/7 OPEN."""
     from mt_ca.si_constants import SI
 
     del device
@@ -164,7 +164,7 @@ def check_length_dim_from_lP_alpha(device: str = "cpu") -> dict:
     )
     return {
         "id": "Length_dim_from_lP_alpha",
-        "alpha_preferred": row["alpha_preferred"],
+        "alpha_fs": row["alpha_fs"],
         "N_c": row["N_c"],
         "N_a0": row["N_a0"],
         "N_re": row["N_re"],

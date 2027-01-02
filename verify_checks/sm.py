@@ -31,7 +31,7 @@ def check_compton_electron(device: str = "cpu") -> dict:
     m_e = SI.m_e_CODATA
     lambda_bar = reduced_compton_wavelength(m_e)
     lambda_c = compton_wavelength(m_e)
-    codata_lambda_c = 2.426310238e-12
+    codata_lambda_c = SI.lambda_c_codata
     rel = abs(lambda_c - codata_lambda_c) / codata_lambda_c
     ok = rel < 1e-6
     return {
@@ -105,8 +105,8 @@ def check_proton_mass(device: str = "cpu") -> dict:
     row = SI.proton_mass_row()
     delta_pack = (KAPPA_FCC_1TICK ** 2) / float(N12_FCC_CAUSAL_LINKS)
     ok = (
-        abs(row["m_p_over_m_H_bare"] - row["alpha_preferred"]) < 1e-12
-        and abs(row["m_p_bare_GeV"] - row["alpha_preferred"] * row["m_H_bare_GeV"]) < 1e-12
+        abs(row["m_p_over_m_H_bare"] - row["alpha_fs"]) < 1e-12
+        and abs(row["m_p_bare_GeV"] - row["alpha_fs"] * row["m_H_bare_GeV"]) < 1e-12
         and abs(row["kappa_FCC"] - KAPPA_FCC_1TICK) < 1e-15
         and row["N12"] == float(N12_FCC_CAUSAL_LINKS)
         and abs(row["delta_pack"] - delta_pack) < 1e-15
@@ -138,7 +138,7 @@ def check_electron_mass(device: str = "cpu") -> dict:
     del device
     row = SI.electron_mass_row()
     n_phi = float(PLANCK_CELL.N_phi)
-    a2 = row["alpha_preferred"] ** 2
+    a2 = row["alpha_fs"] ** 2
     ok = (
         row["N_phi"] == n_phi
         and n_phi == 13.0
@@ -167,7 +167,7 @@ def check_neutrino_mass(device: str = "cpu") -> dict:
     row = SI.neutrino_mass_row()
     n_phi = float(PLANCK_CELL.N_phi)
     n_hier = float(row["N_hier"])
-    a = row["alpha_preferred"]
+    a = row["alpha_fs"]
     expected = (a**5) * (2.0 * row["m_H_GeV"]) / (n_hier * n_phi) * 1e9
     bare = (a**5) * row["v_GeV"] / (n_hier * n_phi) * 1e9
     bridge = (a**3) * row["m_e_GeV"] / (n_hier / 2.0) * 1e9

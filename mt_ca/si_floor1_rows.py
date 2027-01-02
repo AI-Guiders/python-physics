@@ -56,9 +56,9 @@ class SIFloor1Rows:
         # IR landmarks in ·dl (CODATA lengths / l_P — score after, not definition)
         hbar = HBAR
         c = C
-        m_e = 9.1093837015e-31
+        m_e = self.m_e_CODATA
         lam_c = hbar / (m_e * c)
-        a0 = hbar / (m_e * c * 7.2973525693e-3)
+        a0 = hbar / (m_e * c * self.alpha_codata)
         compton_over_dl = lam_c / l_p
         a0_over_dl = a0 / l_p
 

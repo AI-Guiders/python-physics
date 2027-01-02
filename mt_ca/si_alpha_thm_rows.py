@@ -42,7 +42,7 @@ class SIAlphaThmRows:
         Method rule: never solve both m and n from the same equation that
         already contains α (circular). Two paths ⇒ two independent facts.
         """
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         hop = self.alpha_hop_ladder_row()
         force = self.alpha_force_lattice_row()
         n_c = float(hop["N_c_macro"])
@@ -184,7 +184,7 @@ class SIAlphaThmRows:
         Status: lemma closed as logic on derived κ; does not yet fix M.
         M=97 closed (nF Thm). α=soft face preferred; α₀=κ/M coarse.
         """
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         kappa = KAPPA_FCC_1TICK
         m_tgt = kappa / alpha_c
         # rational impostors vs force dual
@@ -309,7 +309,7 @@ class SIAlphaThmRows:
         n12 = int(N12_FCC_CAUSAL_LINKS)
         floor_b = int(hv.mod_bits)
         n_hier = floor_b - 1
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
         m_96 = n12 * n_hier
         m_try = 1 + n12 * n_hier
         m_alt = n12 * floor_b - n12 + 1  # algebraically = m_try
@@ -372,7 +372,7 @@ class SIAlphaThmRows:
             "M_target_CODATA": m_target,
             "M_algebra_check": m_alt,
             "kappa": kappa,
-            "alpha_try": a_try,
+            "alpha_coarse": a_try,
             "alpha_try_inv": 1.0 / a_try,
             "vs_codata_ppm": ppm(a_try),
             "vs_codata_ppm_M96": ppm(a_96),
@@ -419,7 +419,7 @@ class SIAlphaThmRows:
         n12 = int(N12_FCC_CAUSAL_LINKS)
         floor_b = int(hv.mod_bits)
         n_hier = floor_b - 1  # occupancy bit removed (T1)
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
 
         # Explicit seat table (lemma proof carrier).
         seats: list[dict[str, str | int]] = []
@@ -543,7 +543,7 @@ class SIAlphaThmRows:
         m = int(census["M"])
         a = float(census["alpha"])
         a_pi = float(meaning["alpha_fs"])
-        alpha_c = 7.2973525693e-3
+        alpha_c = self.alpha_codata
 
         def ppm(x: float) -> float:
             return (x - alpha_c) / alpha_c * 1e6

@@ -46,9 +46,9 @@ class SISmRows:
         r_disc = float(heisenberg_phi_min_disc(phase_bits=mod_bits)) / float(PLANCK_CELL.N_ring)
         alpha_s_v_pifree = (float(d_spatial * d_in_sq) / float(n_hier)) * r_disc
         beta_pack_pifree = (float(d_in_sq) / float(d_spatial)) * r_disc
-        v_pifree = (self.alpha_preferred**n_hier) * (e_0_gev / math.sqrt(r_disc))
+        v_pifree = (self.alpha_fs**n_hier) * (e_0_gev / math.sqrt(r_disc))
         alpha_s_v = d_spatial / (n_hier * pi)
-        v = (self.alpha_preferred**n_hier) * e_p_gev * math.sqrt(2.0 * pi)
+        v = (self.alpha_fs**n_hier) * e_p_gev * math.sqrt(2.0 * pi)
         m_z = 91.1876  # GeV PDG pole mass (T control scale)
         beta_pack = 1.0 / (d_spatial * pi)
         alpha_s_mz = 1.0 / (1.0 / alpha_s_v + beta_pack * math.log(v / m_z))
@@ -140,7 +140,7 @@ class SISmRows:
     def birth_row(self) -> dict[str, float]:
         """§4.9.2a — V ↦ (n, Q, χ, E, b, m); formulas on, not soft notes."""
         f_e = lepton_geometry_factor()
-        m_p = self.m_p_CODATA if hasattr(self, "m_p_CODATA") else 1.67262192369e-27
+        m_p = self.m_p_CODATA
         f_p = baryon_geometry_factor(m_p)
         e0 = 1.602176634e-19
         a = self.alpha_fs
@@ -177,7 +177,7 @@ class SISmRows:
         n_sec_carrier = (20 * (512**16)) // 17
         n_sec_si = si_seconds_to_m_tick(1.0, hT=hT_dec)
         # Algebraic carrier clock N_CMB^alg = (11/40)*(E_0/Theta_rec)^2 and N_today^alg = N_CMB^alg*(8/alpha_fs)^(3/2)
-        a = self.alpha_preferred
+        a = self.alpha_fs
         r_disc = 41.0 / 512.0
         lam_h = 1.0 / 8.0 + 8.0 * r_disc * a
         theta_rec_e0 = (3.0 * (a**12) / (2.0 * 4.0 * 5.0 * 8.0 * 13.0)) * math.sqrt(2.0 * lam_h / r_disc)
@@ -281,9 +281,9 @@ class SISmRows:
         lam0 = 1.0 / n_hier
         m_h0 = v * math.sqrt(2.0 * lam0)  # = v/2 when N_hier=8
         e_p_gev = self.E_P / EV_J / 1e9
-        m_h_direct = (self.alpha_preferred**8) * e_p_gev * math.sqrt(math.pi / 2.0)
+        m_h_direct = (self.alpha_fs**8) * e_p_gev * math.sqrt(math.pi / 2.0)
         # vacuum-bit quantum: (α*−1)·α_fs = α_fs/(4π)
-        delta_lam = self.alpha_preferred / (4.0 * math.pi)
+        delta_lam = self.alpha_fs / (4.0 * math.pi)
         lam = lam0 + n_hier * delta_lam
         m_h = v * math.sqrt(2.0 * lam)
         return {
@@ -397,7 +397,7 @@ class SISmRows:
         # Lifetimes (tau_mu, tau_pi0, tau_pi+, tau_n) from exact integer phase-ring channel counts (NO pi^3!)
         hbar_gev_s = self.hbar / (EV_J * 1.0e9)
         gf_gev2 = self.force_ansatz_row()["G_F_GeV_m2"]
-        alpha = self.alpha_preferred
+        alpha = self.alpha_fs
         m_e_gev = M_ELECTRON_GEV_PDG
         m_mu_gev = m_e_gev * r_mu_e
         r_e_sq = (m_e_gev / m_mu_gev) ** 2
@@ -490,7 +490,7 @@ class SISmRows:
         f2 = self.floor2_baryon_cliques_and_moments_row()
         v = float(higgs["v_GeV"])
         m_h_bare = float(higgs["m_H_bare_GeV"])
-        m_p0 = self.alpha_preferred * m_h_bare  # = α · v/2
+        m_p0 = self.alpha_fs * m_h_bare  # = α · v/2
         kappa = KAPPA_FCC_1TICK
         n12 = float(N12_FCC_CAUSAL_LINKS)
         delta_pack = (kappa * kappa) / n12  # (1/2)/12 = 1/24
@@ -500,7 +500,6 @@ class SISmRows:
             "v_GeV": v,
             "m_H_bare_GeV": m_h_bare,
             "alpha_fs": self.alpha_fs,
-            "alpha_preferred": self.alpha_preferred,
             "kappa_FCC": kappa,
             "N12": n12,
             "delta_pack": delta_pack,
@@ -524,7 +523,7 @@ class SISmRows:
         m_h_bare = float(higgs["m_H_bare_GeV"])
         m_h = float(higgs["m_H_GeV"])
         n_phi = float(PLANCK_CELL.N_phi)
-        a2 = self.alpha_preferred * self.alpha_preferred
+        a2 = self.alpha_fs * self.alpha_fs
         m_e0 = a2 * m_h_bare / n_phi
         m_e = a2 * m_h / n_phi
         e_p_gev = self.m_P * (C * C) / EV_J / 1e9  # E_P [GeV]
@@ -534,7 +533,6 @@ class SISmRows:
             "m_H_bare_GeV": m_h_bare,
             "m_H_GeV": m_h,
             "alpha_fs": self.alpha_fs,
-            "alpha_preferred": self.alpha_preferred,
             "N_phi": n_phi,
             "m_e_bare_GeV": m_e0,
             "m_e_GeV": m_e,
@@ -588,7 +586,7 @@ class SISmRows:
         n_hier = float(higgs["N_hier"])
         n_phi = float(elec["N_phi"])
         m_e = float(elec["m_e_GeV"])
-        a = self.alpha_preferred
+        a = self.alpha_fs
         a5 = a**5
         m_nu0_gev = a5 * v / (n_hier * n_phi)
         m_nu_gev = a5 * (2.0 * m_h) / (n_hier * n_phi)
@@ -607,7 +605,6 @@ class SISmRows:
             "m_H_GeV": m_h,
             "m_e_GeV": m_e,
             "alpha_fs": self.alpha_fs,
-            "alpha_preferred": a,
             "N_hier": n_hier,
             "N_phi": n_phi,
             "m_nu_atm_bare_eV": m_nu0_ev,
@@ -965,7 +962,7 @@ class SISmRows:
             a_hop[k] = math.sqrt(geom_norm * ew / float(n_sh[k - 1]))
             b_hop[k] = math.sqrt(geom_norm * ew / float(n_sh[k]))
 
-        alpha = self.alpha_preferred
+        alpha = self.alpha_fs
 
         def count_below(z_val: int, energy: float, start_k: int) -> int:
             neg = 0

@@ -145,7 +145,7 @@
 
 **Удалено из кода и текста:** `gate`, `gate_phase`, `saturating gate`, `alpha_star`, `alpha_factor`, `ALPHA_STAR`, **`α*`** (ошибочное имя для $r$ / $1+r$). В прозе: **насыщающая фаза**, **насыщающий импульс Φ**, **насыщающий отклик** `𝒩(z)`.
 
-**Не путать с α** — постоянная тонкой структуры, EM-сопряжение (§8.2·U0); в коде `alpha_preferred` / `alpha_fs`.
+**Не путать с α** — постоянная тонкой структуры, EM-сопряжение (§8.2·U0); в коде — единственное имя `alpha_fs`.
 
 ---
 
@@ -166,7 +166,18 @@
 
 **Размерный анализ (lab):** $[e]=\mathrm{IT}$, $[\varepsilon_0]=\mathrm{M^{-1}L^{-3}T^{4}I^{2}}$ ⇒ $[e^2/(\varepsilon_0\hbar c)]=1$. Подробно — §8.2·α·dim, `08-units` §dim (каскад $E_0,p_0,F_0,u_P$).
 
-**Код:** `alpha_from_fundamentals()` / `alpha_preferred` · verify `Alpha_meaning`, `Alpha_full_quantization_bridge` · текст §8.2·α·name.
+**Код:** `alpha_from_fundamentals()` / `alpha_fs` · verify `Alpha_meaning`, `Alpha_full_quantization_bridge` · текст §8.2·α·name.
+
+**Имена α в коде — одно имя на одно число:**
+
+| имя | что | число |
+|-----|-----|-------|
+| `alpha_fs` | единственное имя постоянной тонкой структуры; значение модели даёт `alpha_from_fundamentals()` (§8.2·U0) | $\alpha_{fs}^{-1}=137{,}0359991869$ |
+| `alpha_codata`, `alpha_codata_inv`, `codata_year` | лабораторный эталон: последний опубликованный набор CODATA (сейчас 2022); единственный источник для всех «vs CODATA» | $137{,}035999177(21)$ |
+| `alpha_coarse` (в формулах $\alpha_0$) | ведущая оценка той же $\alpha_{fs}$: $\alpha_0=\kappa/\hat M$ (§8.2·H·Bohr) | $137{,}1787$ |
+| `alpha_geom`, `alpha_bare`, `alpha_fp_*`, `alpha_from_*`, `alpha_M96`, `alpha_pi_ansatz` | оценки и кандидаты к той же $\alpha_{fs}$ из конкретных проб; статус каждой — в её строке; это не другие постоянные | — |
+
+Псевдонимы `alpha_preferred`, `alpha_pref`, `alpha_soft` (для $\alpha_{fs}$) и `alpha_T`, `alpha_try`, `alpha_M97`, `alpha_0` (для $\alpha_0$) удалены; смешение наборов CODATA 2018/2022 устранено — все якоря ($\alpha$, $m_e$, $m_p$, $R_\infty$, $\lambda_C$) из одного набора 2022.
 
 ---
 

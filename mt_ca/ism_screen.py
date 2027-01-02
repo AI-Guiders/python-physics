@@ -11,6 +11,7 @@ from typing import Any
 from mt_ca.blanket.column import column_tau_at_r, r_au_to_pc
 from mt_ca.blanket.constraints import load_ism_constraints
 from mt_ca.blanket.wnm import equilibrium_T_wnm_K
+from mt_ca.si_constants import CODATA_M_E_KG
 
 
 def apply_tau_on_contrast(rms_rel: float, tau: float) -> float:
@@ -65,7 +66,7 @@ def saha_h_ionization_fraction(T_K: float, n_H_cm3: float) -> float:
         return 0.0
     n_m3 = n_H_cm3 * 1.0e6
     h = 6.62607015e-34
-    m_e = 9.1093837015e-31
+    m_e = CODATA_M_E_KG
     k = _K_BOLTZ
     chi_ev = 13.5984
     ev_j = 1.602176634e-19

@@ -54,7 +54,7 @@ class SIAlphaSoftRows:
         soft_unit = 1.0 / (1.0 - kappa**n_sq)  # = 8/7; n_□ from cubocta, number from κ
         u0 = float(self.F_0) * float(self.l_P) ** 2
         hbar_c = float(self.hbar) * float(self.c)
-        alpha_c = 7.2973525643e-3  # CODATA 2022
+        alpha_c = self.alpha_codata  # CODATA 2022
         a0 = kappa / m
         x = a0 / 7.0
         a_resum = a0 / (1.0 - x)
@@ -268,8 +268,7 @@ class SIAlphaSoftRows:
             "alpha_dress": a_dress,
             "alpha_invcut": a_invcut,
             "alpha_seat": a_seat,
-            "alpha_soft": a_pref,
-            "alpha_pref": a_pref,
+            "alpha_fs": a_pref,
             "vs_codata_ppm_coarse": ppm(a0),
             "vs_codata_ppm_resum": ppm(a_resum),
             "vs_codata_ppm_dress": ppm(a_dress),
@@ -341,7 +340,7 @@ class SIAlphaSoftRows:
             m_p   = α · (v/2) · (1 + κ²/N12)
             m_e   = α² · m_H / N_φ
             m_n   = m_p + 2·m_e
-        Input α = alpha_preferred (soft face sealed). [pi-tower-removed] = T-label only.
+        Input α = alpha_fs (soft face sealed). [pi-tower-removed] = T-label only.
         PDG contrasts are T-door, not uncertainties of the masses.
         Soft floors ~10⁻³ (baryon packing / empty-cell) stay open as higher structure.
         """
@@ -350,7 +349,7 @@ class SIAlphaSoftRows:
         prot = self.proton_mass_row()
         elec = self.electron_mass_row()
         neut = self.neutron_mass_row()
-        a_pref = float(soft["alpha_pref"])
+        a_pref = float(soft["alpha_fs"])
         a_pi = float(self.alpha_fs)
         inventory: list[dict[str, str | float | bool | int]] = [
             {
@@ -410,7 +409,7 @@ class SIAlphaSoftRows:
         ]
         return {
             "theorem": "§8.2·α·upstairs — closed cascade on preferred α",
-            "alpha_preferred": a_pref,
+            "alpha_fs": a_pref,
             "alpha_pi_tower": a_pi,
             "v_GeV": float(higgs["v_GeV"]),
             "m_H_GeV": float(higgs["m_H_GeV"]),
@@ -428,9 +427,9 @@ class SIAlphaSoftRows:
             "inventory": inventory,
             "checks_ok": bool(soft["checks_ok"])
             and bool(soft["derivation_closed"])
-            and abs(a_pref - float(self.alpha_preferred)) < 1e-15
-            and abs(float(prot["alpha_preferred"]) - a_pref) < 1e-15
-            and abs(float(elec["alpha_preferred"]) - a_pref) < 1e-15
+            and abs(a_pref - float(self.alpha_fs)) < 1e-15
+            and abs(float(prot["alpha_fs"]) - a_pref) < 1e-15
+            and abs(float(elec["alpha_fs"]) - a_pref) < 1e-15
             and float(higgs["m_H_rel_err"]) < 0.01
             and float(prot["m_p_rel_err"]) < 0.02
             and float(elec["m_e_rel_err"]) < 0.02
@@ -463,7 +462,7 @@ class SIAlphaSoftRows:
         kappa = float(soft["kappa"])
         d = int(soft["seven_N4_plus_SU2"])
         u_soft = float(soft["soft_unit"])
-        a_pref = float(soft["alpha_pref"])
+        a_pref = float(soft["alpha_fs"])
         a0 = kappa / m
         # explicit d,U form (must match soft preferred)
         a_from_dU = (m * m) * kappa * (d * m + kappa) / (
@@ -475,7 +474,7 @@ class SIAlphaSoftRows:
         )
         u0 = float(self.F_0) * float(self.l_P) ** 2
         hbar_c = float(self.hbar) * float(self.c)
-        alpha_c = 7.2973525643e-3  # CODATA 2022
+        alpha_c = self.alpha_codata  # CODATA 2022
         ppm = (a_pref - alpha_c) / alpha_c * 1.0e6
 
         inventory: list[dict[str, str | float | bool | int]] = [
@@ -517,8 +516,8 @@ class SIAlphaSoftRows:
             },
             {
                 "id": "T_door_CODATA_contrast",
-                "alpha_preferred": a_pref,
-                "alpha_CODATA": alpha_c,
+                "alpha_fs": a_pref,
+                "alpha_codata": alpha_c,
                 "T_lab_contrast_ppm": ppm,
                 "maps_to": (
                     "optional T-door: same number vs CODATA 2022; "
@@ -544,7 +543,7 @@ class SIAlphaSoftRows:
             "kappa": kappa,
             "d": d,
             "U": u_soft,
-            "alpha_preferred": a_pref,
+            "alpha_fs": a_pref,
             "alpha_from_d_U": a_from_dU,
             "alpha_integer_cleared": a_cleared,
             "alpha0_coarse": a0,
@@ -553,7 +552,7 @@ class SIAlphaSoftRows:
             "identity_hbar_c_eq_2kappa_U0": abs(hbar_c / u0 - 2.0 * kappa) < 1e-12,
             "identity_pref_eq_dU": abs(a_pref - a_from_dU) < 1e-15,
             "identity_pref_eq_cleared": abs(a_pref - a_cleared) < 1e-15,
-            "identity_pref_eq_property": abs(a_pref - float(self.alpha_preferred)) < 1e-15,
+            "identity_pref_eq_property": abs(a_pref - float(self.alpha_fs)) < 1e-15,
             "alpha_exact": True,
             "no_u_alpha": True,
             "T_lab_contrast_ppm": ppm,
@@ -567,7 +566,7 @@ class SIAlphaSoftRows:
             and abs(u_soft - 8.0 / 7.0) < 1e-15
             and abs(a_pref - a_from_dU) < 1e-15
             and abs(a_pref - a_cleared) < 1e-15
-            and abs(a_pref - float(self.alpha_preferred)) < 1e-15
+            and abs(a_pref - float(self.alpha_fs)) < 1e-15
             and abs(hbar_c / u0 - 2.0 * kappa) < 1e-12
             and bool(soft["derivation_closed"])
             and bool(soft["checks_ok"]),
@@ -593,7 +592,7 @@ class SIAlphaSoftRows:
         soft = self.alpha_U0_soft_face_row()
         up = self.alpha_upstairs_mass_probe_row()
         hop = self.alpha_hop_ladder_row()
-        a = float(self.alpha_preferred)
+        a = float(self.alpha_fs)
         m_e_GeV = float(up["m_e_GeV"])
         m_P_GeV = self.E_P / EV_J / 1e9
         n_c = m_P_GeV / m_e_GeV
@@ -645,7 +644,7 @@ class SIAlphaSoftRows:
         return {
             "theorem": "§8.2·α·meter — N_a0/a0 from sealed α; meter not input",
             "method": "fint: invert hop α=N_c/N_a0 after soft face+upstairs seal",
-            "alpha_preferred": a,
+            "alpha_fs": a,
             "m_e_GeV": m_e_GeV,
             "m_P_GeV": m_P_GeV,
             "N_c": n_c,
@@ -674,7 +673,7 @@ class SIAlphaSoftRows:
                 and bool(soft["derivation_closed"])
                 and bool(soft["checks_ok"])
                 and bool(up["checks_ok"])
-                and abs(a - float(soft["alpha_pref"])) < 1e-15
+                and abs(a - float(soft["alpha_fs"])) < 1e-15
             ),
             "note": (
                 "Fint: meter/optical a0 is not an input to α. "

@@ -137,7 +137,7 @@ class MConfig:
     @classmethod
     def for_ladder_floor(cls, floor_name: str = "planck", stencil: str = "fcc", **kw: object) -> "MConfig":
         """Construct MConfig for a named scale floor of §6.0 (`planck`, `compton`, `bohr`, `lyman`, `ir_hb`)."""
-        alpha = SI.alpha_preferred
+        alpha = SI.alpha_fs
         n_c = int(round(SI.m_P / SI.m_e_CODATA))
         n_a0 = int(round(n_c / alpha))
         d_minus_1 = 2

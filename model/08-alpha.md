@@ -44,7 +44,7 @@ $$
 **Закрыто:** α из дна (B_V, Δφ_min, FCC/κ, N₄, SU(2)); M,d,U — вывод, не фундамент.
 π-tower **удалена** — не определение, не конкурент, не ярлык.
 Из §7.1 (насыщающая фаза): $r=\Delta\varphi_{\min}/(2\pi)=1/(4\pi)$, $1+r$ — числитель насыщающей фазы (**не** α).
-В коде: `planck_hole_phase_residue` / `phase_saturation`; **α** = `alpha_preferred` = `alpha_from_fundamentals()` (§8.2·U0).
+В коде: `planck_hole_phase_residue` / `phase_saturation`; **α** = `alpha_fs` = `alpha_from_fundamentals()` (§8.2·U0).
 
 #### §8.2·α·name · Историческое имя vs M-смысл
 **Спектроскопия:** «тонкая структура» — мелкие **расщепления** линий (релятивистские и смежные поправки к уровням). Позже то же слово закрепили за **безразмерным** EM-coupling в форме Соммерфельда $\alpha=e^2/(4\pi\varepsilon_0\hbar c)$.
@@ -711,7 +711,7 @@ $$
 
 Подстановка дна (exact): $\kappa=1/\sqrt{2}$, $\mathrm{mod\_bits}=1+|\triangle|=d^2=9$, $\hat M=1+|N_{12}|(\mathrm{mod\_bits}-1)=97$. Тогда $\alpha\in\mathbb{Q}(\sqrt{2})$ — **точного** значения формулы, не approx. Десятичная печать / сравнение с CODATA — отдельно, не часть определения.
 
-Код: `SI.alpha_from_fundamentals()` (= `SI.alpha_preferred`).
+Код: `SI.alpha_from_fundamentals()` (= `SI.alpha_fs`).
 
 **Единица пакета** (SI-перевод, не вход): $U_0=F_0\,l_P^{2}$, $\hbar c=2\kappa\,U_0$.
 Грубое: $\alpha_0=\kappa/\hat M$; $\pi$-tower removed.
@@ -727,9 +727,9 @@ m_p = α · (v/2) · (1 + κ²/N12)
 m_e = α² · m_H / N_φ
 m_n = m_p + 2·(⌊B_V⌋/N_hier)²·m_e
 ```
-Вход: `alpha_preferred`. Contrasts к PDG — **T-дверь**, не u(m).
+Вход: `alpha_fs`. Contrasts к PDG — **T-дверь**, не u(m).
 Мягкие полы ~10⁻³ (packing / планковская дырка) — высшая структура, не пробел в α.
-**Код:** `SI.alpha_preferred` · `SI.alpha_upstairs_mass_probe_row()` · verify **`Alpha_upstairs_mass_probe`**.
+**Код:** `SI.alpha_fs` · `SI.alpha_upstairs_mass_probe_row()` · verify **`Alpha_upstairs_mass_probe`**.
 
 #### §8.2·α·SI-bridge · носитель → пакет U₀ → лаборатория
 **α** — §8.2·U0 fundamentals (`SI.alpha_from_fundamentals`). U₀ / ℏc — SI-перевод, не вход в α.

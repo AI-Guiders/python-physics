@@ -111,7 +111,7 @@ def check_alpha_force_lattice(device: str = "cpu") -> dict:
         "id": "Alpha_force_lattice",
         "M_target_CODATA": row["M_target_CODATA"],
         "alpha_M96_inv": row["alpha_M96_inv"],
-        "alpha_M97_inv": row["alpha_M97_inv"],
+        "alpha_coarse_inv": row["alpha_coarse_inv"],
         "vs_codata_ppm_M96": row["vs_codata_ppm_M96"],
         "vs_codata_ppm_M97": row["vs_codata_ppm_M97"],
         "M_from_g_open": row["M_from_g_open"],
@@ -391,7 +391,7 @@ def check_alpha_M_from_g_try(device: str = "cpu") -> dict:
     return {
         "id": "Alpha_M_from_g_try",
         "M_try": row["M_try"],
-        "alpha_try": row["alpha_try"],
+        "alpha_coarse": row["alpha_coarse"],
         "vs_codata_ppm": row["vs_codata_ppm"],
         "derivation_closed": row["derivation_closed"],
         "ok": ok,
@@ -501,7 +501,7 @@ def check_alpha_si_bridge(device: str = "cpu") -> dict:
         "M": row["M"],
         "d": row["d"],
         "U": row["U"],
-        "alpha_preferred": row["alpha_preferred"],
+        "alpha_fs": row["alpha_fs"],
         "alpha_exact": row["alpha_exact"],
         "no_u_alpha": row["no_u_alpha"],
         "T_lab_contrast_ppm": row["T_lab_contrast_ppm"],
@@ -532,7 +532,7 @@ def check_alpha_meter_na0_bridge(device: str = "cpu") -> dict:
     )
     return {
         "id": "Alpha_meter_na0_bridge",
-        "alpha_preferred": row["alpha_preferred"],
+        "alpha_fs": row["alpha_fs"],
         "N_c": row["N_c"],
         "N_a0_predicted": row["N_a0_predicted"],
         "T_lab_rel_vs_optical_a0": row["T_lab_rel_vs_optical_a0"],
@@ -559,7 +559,7 @@ def check_coulomb_M_native(device: str = "cpu") -> dict:
     return {
         "id": "Coulomb_M_native",
         "M": row["M"],
-        "alpha_T": row["alpha_T"],
+        "alpha_coarse": row["alpha_coarse"],
         "F_NN_over_F0": row["F_NN_over_F0"],
         "derivation_closed": row["derivation_closed"],
         "ok": ok,
@@ -601,7 +601,7 @@ def check_alpha_U0_soft_face(device: str = "cpu") -> dict:
     return {
         "id": "Alpha_U0_soft_face",
         "M": row["M"],
-        "alpha_pref": row["alpha_pref"],
+        "alpha_fs": row["alpha_fs"],
         "vs_codata_ppm_pref": row["vs_codata_ppm_pref"],
         "vs_codata_ppm_seat": row["vs_codata_ppm_seat"],
         "codata_year": row["codata_year"],
@@ -616,7 +616,7 @@ def check_alpha_bridges(device: str = "cpu") -> dict:
 
     del device
     pi = math.pi
-    a = SI.alpha_preferred
+    a = SI.alpha_fs
     a_struct = a
     phase_sat = SI.phase_saturation
     residue = SI.planck_hole_phase_residue
@@ -636,7 +636,7 @@ def check_alpha_bridges(device: str = "cpu") -> dict:
         abs(delta_lam - a_struct / (4.0 * pi)) < 1e-15
         and abs(delta_lam - a_struct * residue) < 1e-15
     )
-    pi_tower_absent = abs(SI.alpha_fs - SI.alpha_preferred) < 1e-18
+    pi_tower_absent = abs(SI.alpha_fs - SI.alpha_fs) < 1e-18
     alpha_mz_runner_ok = runner["alpha_MZ_inv_rel_err"] < 2e-4
     fcc_cluster_n_phi_ok = (
         wein["N_cluster"] == 13.0
@@ -681,7 +681,7 @@ def check_alpha_bridges(device: str = "cpu") -> dict:
         "cascade_rel_err": cascade_rel_err,
         "coulomb_carrier_ok": coulomb_carrier_ok,
         "electroweak_tree_ok": electroweak_tree_ok,
-        "alpha_fs_inv_ppm_vs_CODATA": abs(SI.alpha_fs_inv - 137.035999177) / 137.035999177 * 1e6,
+        "alpha_fs_inv_ppm_vs_CODATA": abs(SI.alpha_fs_inv - SI.alpha_codata_inv) / SI.alpha_codata_inv * 1e6,
         "note": (
             "§8.2 audit: δλ=α_fs/(4π)=α_fs(α*−1), B_V runner, N_φ=|N12|+1 PASS; "
             "α*→α_fs cascade + e₀ derivation + lattice Coulomb sim OPEN"

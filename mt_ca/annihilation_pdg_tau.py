@@ -75,7 +75,7 @@ def run_annihilation_pdg_tau_strict(
     m_e_up = gev_to_kg(float(elec["m_e_GeV"]))
     m_e_cod = SI.m_e_CODATA
     m_p_up = gev_to_kg(float(prot["m_p_GeV"]))
-    alpha = float(elec["alpha_preferred"])
+    alpha = float(elec["alpha_fs"])
     m_e_rel = float(elec["m_e_rel_err"])
 
     tau_pdg = tau_para_pdg_s

@@ -66,6 +66,23 @@ PHASE_SATURATION = 1.0 + PLANCK_HOLE_PHASE_RESIDUE
 EV_J = 1.602176634e-19
 
 
+# CODATA 2022 adjustment — the latest PUBLISHED set (NIST "Complete Listing", header
+# "2022 CODATA adjustment": physics.nist.gov/cuu/Constants/Table/allascii.txt, read 2027-01-02;
+# the 2026 adjustment is announced as next and has no values yet).
+# Single source for every "vs CODATA" contrast; swap this block when a newer set appears.
+CODATA_YEAR = 2022
+CODATA_ALPHA = 7.2973525643e-3            # fine-structure constant        7.297 352 5643(11) e-3
+CODATA_ALPHA_INV = 137.035999177          # inverse fine-structure constant 137.035 999 177(21)
+CODATA_ALPHA_INV_UNC = 2.1e-8             # (21)
+CODATA_M_E_KG = 9.1093837139e-31          # electron mass                  9.109 383 7139(28) e-31
+CODATA_M_P_KG = 1.67262192595e-27         # proton mass                    1.672 621 925 95(52) e-27
+CODATA_M_N_KG = 1.67492750056e-27         # neutron mass                   1.674 927 500 56(85) e-27
+CODATA_R_INF_M1 = 10973731.568157         # Rydberg constant               10 973 731.568 157(12)
+CODATA_LAMBDA_C_M = 2.42631023538e-12     # Compton wavelength             2.426 310 235 38(76) e-12
+CODATA_LAMBDA_BAR_C_M = 3.8615926744e-13  # reduced Compton wavelength     3.861 592 6744(12) e-13
+CODATA_A0_M = 5.29177210544e-11           # Bohr radius                    5.291 772 105 44(82) e-11
+
+
 
 # Higgs mass — PDG reference for rel_err only; prediction = m_P·α_fs^8·√(π/2) (§8.3)
 
@@ -765,20 +782,75 @@ class SIConstants(SIAlphaRows, SIFloor0Rows, SIFloor1Rows, SIUnitsRows, SICarrie
 
 
 
+    # ---- fine-structure constant: ONE model name, ONE lab reference -------------------------------
     @property
-    def alpha_preferred(self) -> float:
-        """Structural alpha from carrier fundamentals (sec 8.2 U0)."""
+    def alpha_fs(self) -> float:
+        """alpha_fs — structural value from carrier fundamentals (§8.2·U0); the single canonical name.
+
+        `alpha_coarse` (= kappa / M_hat, §8.2·H·Bohr) is the leading estimate of this same number;
+        every other `alpha_<x>` in the rows is an estimate of, or candidate for, alpha_fs.
+        """
         return alpha_from_fundamentals()
 
     @property
-    def alpha_fs(self) -> float:
-        """alpha — alias of alpha_preferred (pi-tower removed)."""
-        return self.alpha_preferred
+    def alpha_fs_inv(self) -> float:
+        """1/alpha_fs — structural fundamentals (pi-tower removed)."""
+        return 1.0 / self.alpha_fs
 
     @property
-    def alpha_fs_inv(self) -> float:
-        """1/alpha — structural fundamentals (pi-tower removed)."""
-        return 1.0 / self.alpha_preferred
+    def alpha_codata(self) -> float:
+        """Lab reference: alpha_fs from the latest published CODATA adjustment (`alpha_codata_year`)."""
+        return CODATA_ALPHA
+
+    @property
+    def alpha_codata_inv(self) -> float:
+        """Lab reference: 1/alpha_fs, latest published CODATA adjustment."""
+        return CODATA_ALPHA_INV
+
+    @property
+    def alpha_codata_unc(self) -> float:
+        """Standard uncertainty of `alpha_codata_inv` (last digits in parentheses)."""
+        return CODATA_ALPHA_INV_UNC
+
+    @property
+    def alpha_codata_year(self) -> int:
+        """Year of the latest published CODATA adjustment used by every lab contrast."""
+        return CODATA_YEAR
+
+    @property
+    def codata_year(self) -> int:
+        """Year of the CODATA adjustment every `*_codata` anchor below comes from."""
+        return CODATA_YEAR
+
+    @property
+    def m_p_CODATA(self) -> float:
+        """Proton mass [kg], CODATA `codata_year`."""
+        return CODATA_M_P_KG
+
+    @property
+    def m_n_CODATA(self) -> float:
+        """Neutron mass [kg], CODATA `codata_year`."""
+        return CODATA_M_N_KG
+
+    @property
+    def r_inf_codata(self) -> float:
+        """Rydberg constant [m^-1], CODATA `codata_year`."""
+        return CODATA_R_INF_M1
+
+    @property
+    def lambda_c_codata(self) -> float:
+        """Compton wavelength [m], CODATA `codata_year`."""
+        return CODATA_LAMBDA_C_M
+
+    @property
+    def lambar_c_codata(self) -> float:
+        """Reduced Compton wavelength [m], CODATA `codata_year`."""
+        return CODATA_LAMBDA_BAR_C_M
+
+    @property
+    def a0_codata(self) -> float:
+        """Bohr radius [m], CODATA `codata_year`."""
+        return CODATA_A0_M
 
 
 
@@ -887,9 +959,9 @@ class SIConstants(SIAlphaRows, SIFloor0Rows, SIFloor1Rows, SIUnitsRows, SICarrie
 
     def m_e_CODATA(self) -> float:
 
-        """Electron mass [kg] — external anchor for M→T check (§4.0.1)."""
+        """Electron mass [kg] — external anchor for M→T check (§4.0.1); CODATA `codata_year`."""
 
-        return 9.1093837015e-31
+        return CODATA_M_E_KG
 
 
 
