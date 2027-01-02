@@ -116,9 +116,12 @@ class SIUnitsRows:
           • Identity: N_re/N_a0 ≡ m_e N_φ/m_H — one α², not two sources of N_a0.
           • REJECT N_c·137 (α_geom): injects α⁻¹ then α=N_c/N_a0 returns it.
           • REJECT optical a₀ alone as M-definition (T-anchor).
-          • OPEN: integer from H structure — ground ρ_Θ / N_pack / shell on Λ.
+          • LEADING TERM (lattice Bohr from M parts, no wave equation):
+            N_a0 = 2*M_hat*kappa*N_c  ⇒  a0/lambar_C = M_hat*sqrt(2) = 137.1787 = 1/alpha_coarse.
+          • OPEN: residual alpha_fs/alpha_coarse - 1 = alpha_coarse/7 (+1041 ppm): M-origin of 7.
         """
         hop = self.alpha_hop_ladder_row()
+        m_hat = int(self.coulomb_M_native_row()["M"])
         n_phi = 13.0
         n_c = float(hop["N_c_macro"])
         n_re = float(hop["N_re"])
@@ -188,12 +191,26 @@ class SIUnitsRows:
                 "mechanism": "ok as FP seed; violates full-quantization if sole N_a0",
             },
             {
+                "id": "leading_term_from_M_bohr",
+                "ratio": m_hat * math.sqrt(2.0),
+                "maps_to": "N_a0 = 2*M_hat*kappa*N_c ; a0/lambar_C = M_hat*sqrt(2) = 137.1787",
+                "status": "derived",
+                "mechanism": (
+                    "lattice Coulomb F0/(M N^2) x s0-ladder (L = hbar) x virial; "
+                    "no wave equation, no alpha_fs as input"
+                ),
+            },
+            {
                 "id": "open_H_structure_integer",
-                "maps_to": "ground ρ_Θ / N_pack / FCC shell around B=1",
+                "maps_to": (
+                    "residual alpha_fs/alpha_coarse - 1 = alpha_coarse/7 (+1041 ppm): "
+                    "M-origin of 7 (1+n_square = n_triangle-1 = 4+3)"
+                ),
                 "status": "open",
-                "mechanism": "§5.0.4–5.0.5 composite H; need shell rule → ℤ without α",
+                "mechanism": "soft face candidates; not yet derived from g",
             },
         ]
+        leading = self.hydrogen_bohr_from_M_row()
         rhyme_ok = abs(alpha2_from_mass - alpha * alpha) / (alpha * alpha) < 5e-2
         identity_ok = abs(alpha2_from_hops - alpha * alpha) / (alpha * alpha) < 1e-12
         return {
@@ -214,6 +231,11 @@ class SIUnitsRows:
             "reject_optical_a0_as_M_definition": True,
             "N_a0_must_be_integer": True,
             "independent_Na0_open": True,
+            "leading_term_closed": bool(leading["leading_term_closed"] and leading["checks_ok"]),
+            "leading_N_a0_formula": "2*M_hat*kappa*N_c",
+            "leading_a0_over_lambarC": leading["alpha_coarse_inv"],
+            "leading_residual_ppm": leading["residual_ppm"],
+            "leading_residual_open": leading["residual_open"],
             "alpha_path_closed_by_meter_fint": True,
             "independent_Na0_blocks_alpha": False,
             "inventory": inventory,
@@ -221,9 +243,243 @@ class SIUnitsRows:
             "note": (
                 "Asked carrier: Thm5.2⇒N_a0∈ℤ; hop α=N_c/N_a0 and mass α²=m_e N_φ/m_H "
                 "are one α² — masses do not fix N_a0 alone. Rejected N_c·137 and optical "
-                "a₀ as M-definition. FINT: α sealed without meter; N_a0=N_c/α is T-export "
-                "(see alpha_meter_na0_bridge_row). OPEN remains: H→ℤN_a0 without α "
-                "(census) — does NOT block α / meter definition."
+                "a₀ as M-definition. LEADING TERM CLOSED from M (lattice Bohr, no wave equation): "
+                "N_a0 = 2*M_hat*kappa*N_c, a0/lambar_C = 97*sqrt(2) = 137.1787. OPEN: residual "
+                "alpha_fs/alpha_coarse - 1 = alpha_coarse/7 (+1041 ppm), i.e. the M-origin of 7. "
+                "FINT: α sealed without meter; N_a0=N_c/α is T-export (see alpha_meter_na0_bridge_row)."
+            ),
+        }
+
+    def hydrogen_bohr_from_M_row(self) -> dict[str, float | int | str | bool | list]:
+        """§8.2·H·Bohr — leading term of the hydrogen ground-state size from M parts only.
+
+        M parts (all already in the model; alpha_fs is NOT an input):
+          P1  F(N) = F0 / (M_hat N^2),  M_hat = 1 + N12*N_hier = 97          [coulomb_M_native_row]
+          P2  s0 = hbar/2, E0 = s0/hT, p0 = s0/hL, F0 = p0/hT, F0*hL = E0    [arg quantum ladder]
+          P3  L = n*s0 ; Bohr orbit n = 2 (L = hbar)                          [LadderConservation]
+          P4  virial theorem for 1/N^2 : 2 E_kin = |E_pot|                    [05-floor2 §6]
+          P5  N_c = m_P / m_e                                                  [electron mass row]
+        Circular orbit of radius N hops and speed v:
+          (P1)  m_e v^2 N hL = F0 hL / M_hat = E0 / M_hat
+          (P4)  BE = E_kin = m_e v^2 / 2          =>  BE = E0 / (2 M_hat N)
+          (P3)  m_e v N hL = hbar
+        Multiplying (P1) by m_e N hL and using (P3):
+          N_a0 = M_hat hbar^2 / (m_e hL E0) = 2 M_hat kappa N_c ,
+          a0 / lambar_C = N_c / N_a0 = M_hat / kappa = M_hat sqrt(2) = 1 / alpha_coarse .
+        So the leading term of the alpha_fs estimate is alpha_coarse = kappa / M_hat; the residual
+        alpha_fs/alpha_coarse - 1 = alpha_coarse/7 + O(6e-8) is the soft face. The M-origin of 7
+        (1 + n_square = n_triangle - 1 = 4 + 3 in the model inventory) stays OPEN.
+        """
+        coul = self.coulomb_M_native_row()
+        soft = self.alpha_U0_soft_face_row()
+        elec = self.electron_mass_row()
+        prot = self.proton_mass_row()
+        m_hat = int(coul["M"])
+        kappa = float(coul["kappa"])
+        alpha_0 = float(soft["alpha_coarse"])  # kappa / M_hat : leading estimate of alpha_fs
+        alpha_fs = float(soft["alpha_pref"])
+        alpha_codata = float(soft["alpha_codata"])
+        seven = float(soft["seven_N4_plus_SU2"])
+        soft_unit = float(soft["soft_unit"])
+        hbar, c, h_l, t_p, m_p = self.hbar, self.c, self.l_P, self.t_P, self.m_P
+        s0 = hbar / 2.0
+        h_t = kappa * t_p
+        c0 = h_l / h_t
+        e0 = s0 / h_t
+        p0 = s0 / h_l
+        f0 = p0 / h_t
+        kg_per_gev = 1.0e9 * EV_J / (c * c)
+        m_e_model = float(elec["m_e_GeV"]) * kg_per_gev
+        m_p_model = float(prot["m_p_GeV"]) * kg_per_gev
+        m_e_codata = float(self.m_e_CODATA)
+        m_p_codata = float(prot["m_p_PDG_GeV"]) * kg_per_gev
+        m_p_planck = m_p
+
+        def chain(m_e: float, m_p_body: float) -> dict[str, float]:
+            n_c = m_p_planck / m_e
+            n_a0 = 2.0 * m_hat * kappa * n_c
+            be = e0 / (2.0 * m_hat * n_a0)
+            mu = m_e * m_p_body / (m_e + m_p_body)
+            n_a0_mu = 2.0 * m_hat * kappa * (m_p_planck / mu)
+            be_mu = e0 / (2.0 * m_hat * n_a0_mu)
+            return {
+                "N_c": n_c,
+                "N_a0_hops": n_a0,
+                "a0_angstrom": n_a0 * h_l * 1.0e10,
+                "BE_eV_inf_mass": be / EV_J,
+                "N_a0_hops_reduced_mass": n_a0_mu,
+                "a0_angstrom_reduced_mass": n_a0_mu * h_l * 1.0e10,
+                "BE_eV_reduced_mass": be_mu / EV_J,
+            }
+
+        model = chain(m_e_model, m_p_model)
+        codata = chain(m_e_codata, m_p_codata)
+        be_bohr_form = 0.5 * alpha_0 * alpha_0 * m_e_model * c * c
+        ratio = alpha_fs / alpha_0 - 1.0
+        term_1 = alpha_0 / seven
+        closed = (1.0 + kappa / (seven * m_hat)) / (
+            1.0 - kappa**3 / (seven * m_hat**3) - soft_unit / (seven * m_hat**4)
+        ) - 1.0
+        identity_force = f0 * h_l / e0 - 1.0
+        identity_alpha0 = alpha_0 / (kappa / m_hat) - 1.0
+        identity_hops = model["N_a0_hops"] * alpha_0 / model["N_c"] - 1.0
+        identity_be = (e0 / (2.0 * m_hat * model["N_a0_hops"])) / be_bohr_form - 1.0
+        single_term_rel = (ratio - term_1) / term_1
+        checks_ok = (
+            m_hat == 97
+            and abs(identity_force) < 1e-12
+            and abs(identity_alpha0) < 1e-12
+            and abs(identity_hops) < 1e-12
+            and abs(identity_be) < 1e-12
+            and abs(closed - ratio) < 1e-12
+            and abs(single_term_rel) < 1e-4
+            and abs(1.0 / alpha_0 - m_hat * math.sqrt(2.0)) < 1e-9
+        )
+        return {
+            "theorem": "§8.2·H·Bohr — N_a0 = 2 M_hat kappa N_c from M parts; a0/lambar_C = M_hat sqrt(2)",
+            "method": "lattice Coulomb (P1) x s0-ladder (P2,P3) x virial (P4); no wave equation",
+            "M_hat": m_hat,
+            "kappa": kappa,
+            "s0_J_s": s0,
+            "hT_s": h_t,
+            "c0_m_s": c0,
+            "E0_J": e0,
+            "F0_hL_over_E0": f0 * h_l / e0,
+            "alpha_fs_input": False,
+            "alpha_coarse": alpha_0,
+            "alpha_coarse_inv": 1.0 / alpha_0,
+            "alpha_fs": alpha_fs,
+            "alpha_fs_inv": 1.0 / alpha_fs,
+            "model": model,
+            "codata": codata,
+            "BE_bohr_form_eV": be_bohr_form / EV_J,
+            "identity_F0_hL_eq_E0": identity_force,
+            "identity_alpha0_eq_kappa_over_M": identity_alpha0,
+            "identity_Na0_times_alpha0_eq_Nc": identity_hops,
+            "identity_BE_eq_alpha0sq_me_c2_over_2": identity_be,
+            "residual_alpha_fs_over_alpha0_minus_1": ratio,
+            "residual_ppm": ratio * 1.0e6,
+            "single_term_alpha0_over_7": term_1,
+            "single_term_ppm": term_1 * 1.0e6,
+            "single_term_rel_mismatch": single_term_rel,
+            "soft_face_closed_form_minus_1": closed,
+            "gap_vs_codata_ppm": (alpha_codata / alpha_0 - 1.0) * 1.0e6,
+            "leading_term_closed": True,
+            "residual_open": "alpha_coarse/7 : M-origin of 7 (1+n_square = n_triangle-1 = 4+3)",
+            "checks_ok": bool(checks_ok),
+            "note": (
+                "Leading term from M only: N_a0 = 2*M_hat*kappa*N_c, a0/lambar_C = 97*sqrt(2) = "
+                "137.1787, BE = alpha_coarse^2 m_e c^2/2. alpha_fs/alpha_coarse - 1 = "
+                "+1041.5 ppm of which alpha_coarse/7 gives +1041.4 ppm: the whole gap to alpha_fs is "
+                "one soft-face term whose '7' is not yet derived from g."
+            ),
+        }
+
+    def fcc_graph_dirac_h1s_benchmark_row(self) -> dict[str, float | int | str | bool]:
+        """T-layer benchmark for `hydrogen_bohr_from_M_row`: 1s size on the FCC graph-Dirac operator.
+
+        Same radial reduction as `periodic_table_and_fcc_graph_dirac_row` (Z = 1, core node
+        included), with the exact tail of G_FCC.  alpha_fs is an INPUT here, so this is a
+        consistency check of the T-layer discretisation, not an M derivation.
+        Length unit = lattice step with mass 1, i.e. the electron Compton wavelength.
+        """
+        import numpy as np
+
+        alpha = float(self.alpha_preferred)
+        z_val = 1
+        k_max = 1500
+        tail = 400_000
+        n_sh = np.array(
+            [1 if k == 0 else 10 * k * k + 2 for k in range(k_max + 2)], dtype=float
+        )  # index k = 0..k_max+1
+        m = np.arange(1, tail + 1, dtype=float)
+        terms = 3.0 / (3.0 * m * m - 3.0 * m + 1.0)
+        remainder = 1.0 / tail + 0.5 / tail**2  # Euler-Maclaurin tail beyond `tail`
+        rev_cum = np.cumsum(terms[::-1])[::-1]  # rev_cum[k] = sum_{m=k+1..tail} terms[m-1]
+        g = rev_cum[: k_max + 2] + remainder  # g[k] = G_FCC(k), exact tail
+        geom_norm = (12 - 2) / 3.0
+        k_arr = np.arange(1, k_max + 2, dtype=float)
+        ew = k_arr**3 - (k_arr - 1.0) ** 3
+        a_hop = np.zeros(k_max + 2)
+        b_hop = np.zeros(k_max + 2)
+        a_hop[1:] = np.sqrt(geom_norm * ew / n_sh[:-1])
+        b_hop[1:] = np.sqrt(geom_norm * ew / n_sh[1:])
+
+        def denoms(energy: float) -> tuple[np.ndarray, np.ndarray]:
+            v_in = -z_val * alpha * 0.5 * (g[:-2] + g[1:-1])  # index k-1 for k >= 1
+            v_out = -z_val * alpha * 0.5 * (g[:-1] + g[1:])  # index k
+            return 1.0 + energy - v_in, 1.0 + energy - v_out
+
+        def sturm_count(energy: float) -> int:
+            """Number of bound levels ABOVE `energy` (same pivot count as the shipped solver)."""
+            den_in, den_out = denoms(energy)
+            diag = 1.0 - z_val * alpha * g[: k_max + 1] - energy
+            diag[1:] += b_hop[1 : k_max + 1] ** 2 / den_in
+            diag[:-1] += a_hop[1 : k_max + 1] ** 2 / den_out[:-1]
+            coup = a_hop[1 : k_max + 1] * b_hop[1 : k_max + 1] / den_in
+            neg = 0
+            prev = diag[0]
+            if prev < 0.0:
+                neg += 1
+            for k in range(1, k_max + 1):
+                pivot = diag[k] - (coup[k - 1] ** 2) / prev
+                if pivot < 0.0:
+                    neg += 1
+                prev = pivot if abs(pivot) > 1e-30 else 1e-30
+            return neg
+
+        lo, hi = 1.0 - 1.0e-3, 1.0 - 1.0e-10
+        if not (sturm_count(hi) >= 1 and sturm_count(lo) == 0):
+            raise RuntimeError("1s level not bracketed on the FCC graph-Dirac operator")
+        for _ in range(64):
+            mid = 0.5 * (lo + hi)
+            if sturm_count(mid) >= 1:
+                hi = mid
+            else:
+                lo = mid
+        e_1s = 0.5 * (lo + hi)
+        den_in, den_out = denoms(e_1s)
+        diag = 1.0 - z_val * alpha * g[: k_max + 1] - e_1s
+        diag[1:] += b_hop[1 : k_max + 1] ** 2 / den_in
+        diag[:-1] += a_hop[1 : k_max + 1] ** 2 / den_out[:-1]
+        coup = a_hop[1 : k_max + 1] * b_hop[1 : k_max + 1] / den_in
+        tri = np.diag(diag)
+        idx = np.arange(1, k_max + 1)
+        tri[idx, idx - 1] = -coup
+        tri[idx - 1, idx] = -coup
+        vals, vecs = np.linalg.eigh(tri)
+        u = vecs[:, 0]
+        prob = u * u
+        prob = prob / prob.sum()
+        kk = np.arange(k_max + 1)
+        k_mean = float((kk * prob).sum())
+        binding_cont = alpha * alpha / 2.0
+        binding_lat = 1.0 - e_1s
+        checks_ok = (
+            abs(vals[0]) < 1e-7
+            and vals[1] > 1e-7
+            and abs(binding_lat / binding_cont - 1.0) < 2.0e-3
+            and abs(k_mean * alpha - 1.5) < 2.0e-3
+            and float(prob[-1]) < 1e-6
+        )
+        return {
+            "theorem": "T-benchmark — 1s energy and size on the FCC graph-Dirac operator (Z = 1)",
+            "layer": "T",
+            "alpha_fs_input": True,
+            "k_max": k_max,
+            "E_1s_graph": e_1s,
+            "E_1s_continuum": 1.0 - binding_cont,
+            "binding_rel_vs_continuum": binding_lat / binding_cont - 1.0,
+            "k_mean_1s_graph": k_mean,
+            "k_mean_1s_continuum": 1.5 / alpha,
+            "a0_over_lambarC_graph": k_mean / 1.5,
+            "a0_over_lambarC_continuum": 1.0 / alpha,
+            "lattice_size_rel_vs_continuum": k_mean * alpha / 1.5 - 1.0,
+            "tail_probability_at_k_max": float(prob[-1]),
+            "checks_ok": bool(checks_ok),
+            "note": (
+                "Graph-Dirac operator with alpha_fs as input reproduces the T-layer Dirac 1s "
+                "energy and size to ~3e-4; this validates the discretisation only."
             ),
         }
 

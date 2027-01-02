@@ -51,7 +51,7 @@ def check_na0_from_carrier(device: str = "cpu") -> dict:
     }
 
 def check_na0_h_carrier(device: str = "cpu") -> dict:
-    """§8.2·H — carrier inventory for N_a0; independent integer still OPEN."""
+    """§8.2·H — carrier inventory for N_a0; leading term from M closed, residual alpha_0/7 OPEN."""
     from mt_ca.si_constants import SI
 
     del device
@@ -63,6 +63,7 @@ def check_na0_h_carrier(device: str = "cpu") -> dict:
         and bool(row["reject_Nc_times_137"])
         and bool(row["reject_optical_a0_as_M_definition"])
         and bool(row["independent_Na0_open"])
+        and bool(row["leading_term_closed"])
         and float(row["rel_mass_vs_hop_alpha2"]) < 1e-4
     )
     return {
@@ -71,6 +72,46 @@ def check_na0_h_carrier(device: str = "cpu") -> dict:
         "rel_mass_vs_hop_alpha2": row["rel_mass_vs_hop_alpha2"],
         "reject_Nc_times_137": row["reject_Nc_times_137"],
         "independent_Na0_open": row["independent_Na0_open"],
+        "leading_term_closed": row["leading_term_closed"],
+        "leading_a0_over_lambarC": row["leading_a0_over_lambarC"],
+        "leading_residual_ppm": row["leading_residual_ppm"],
+        "ok": ok,
+        "note": row["note"],
+    }
+
+def check_hydrogen_bohr_from_M(device: str = "cpu") -> dict:
+    """§8.2·H·Bohr — leading term of N_a0 from M parts only; graph-Dirac 1s size is the T-benchmark."""
+    from mt_ca.si_constants import SI
+
+    del device
+    row = SI.hydrogen_bohr_from_M_row()
+    bench = SI.fcc_graph_dirac_h1s_benchmark_row()
+    ok = (
+        bool(row["checks_ok"])
+        and bool(row["leading_term_closed"])
+        and row["alpha_fs_input"] is False
+        and bool(bench["checks_ok"])
+        and bench["layer"] == "T"
+        and bench["alpha_fs_input"] is True
+    )
+    model, codata = row["model"], row["codata"]
+    return {
+        "id": "Hydrogen_bohr_from_M",
+        "alpha_coarse_inv": row["alpha_coarse_inv"],
+        "alpha_fs_inv": row["alpha_fs_inv"],
+        "N_a0_hops_from_M": model["N_a0_hops"],
+        "a0_angstrom_from_M": model["a0_angstrom"],
+        "BE_eV_from_M_reduced_mass": model["BE_eV_reduced_mass"],
+        "a0_angstrom_CODATA_masses": codata["a0_angstrom"],
+        "BE_eV_CODATA_masses_reduced_mass": codata["BE_eV_reduced_mass"],
+        "residual_ppm_to_alpha_fs": row["residual_ppm"],
+        "single_term_alpha0_over_7_ppm": row["single_term_ppm"],
+        "single_term_rel_mismatch": row["single_term_rel_mismatch"],
+        "T_benchmark_a0_over_lambarC_graph": bench["a0_over_lambarC_graph"],
+        "T_benchmark_a0_over_lambarC_continuum": bench["a0_over_lambarC_continuum"],
+        "T_benchmark_binding_rel": bench["binding_rel_vs_continuum"],
+        "leading_term_closed": row["leading_term_closed"],
+        "residual_open": row["residual_open"],
         "ok": ok,
         "note": row["note"],
     }

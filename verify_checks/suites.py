@@ -179,6 +179,7 @@ VERIFY_SUITES: dict[str, VerifySuiteSpec] = {
         check_names=_names(
             check_na0_from_carrier,
             check_na0_h_carrier,
+            check_hydrogen_bohr_from_M,
             check_meter_decouple_from_M,
             check_length_dim_from_lP_alpha,
             check_time_dim_from_tP,
