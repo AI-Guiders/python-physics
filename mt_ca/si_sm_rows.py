@@ -282,7 +282,7 @@ class SISmRows:
         m_h0 = v * math.sqrt(2.0 * lam0)  # = v/2 when N_hier=8
         e_p_gev = self.E_P / EV_J / 1e9
         m_h_direct = (self.alpha_fs**8) * e_p_gev * math.sqrt(math.pi / 2.0)
-        # vacuum-bit quantum: (α*−1)·α_fs = α_fs/(4π)
+        # vacuum-bit quantum: (phase_saturation−1)·alpha_fs = alpha_fs/(4π)
         delta_lam = self.alpha_fs / (4.0 * math.pi)
         lam = lam0 + n_hier * delta_lam
         m_h = v * math.sqrt(2.0 * lam)

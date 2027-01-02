@@ -563,7 +563,7 @@ def as_code_dict() -> dict[str, float]:
         "PHASE_SATURATION": SI.phase_saturation,
         "PHASE_RESIDUE": SI.planck_hole_phase_residue,
 
-        "ALPHA_SI_J_m3": SI.alpha_SI,
+        "PHASE_SATURATION_SI_J_m3": SI.phase_saturation_SI,
 
         "EPSILON": SI.epsilon,
 
@@ -764,11 +764,14 @@ class SIConstants(SIAlphaRows, SIFloor0Rows, SIFloor1Rows, SIUnitsRows, SICarrie
         return PHASE_SATURATION
 
     @property
-    def alpha_SI(self) -> float:
+    def phase_saturation_SI(self) -> float:
 
-        """α in SI [J/m³] before density normalization: (2π + ½)·u_P."""
+        """Numerator of the saturating phase in SI density units [J/m³]:
+        2π·(1+r)·u_P = (2π + ½)·u_P, before density normalisation by u_P (§5.1.1, §7.1).
 
-        return (2.0 * math.pi + 0.5) * self.u_P
+        Not alpha_fs: same 2π(1+r) as ω_macro = 2π(1+r)/hT (§4.1.1-H3)."""
+
+        return 2.0 * math.pi * self.phase_saturation * self.u_P
 
 
 

@@ -59,7 +59,7 @@ def check_alpha_hop_ladder(device: str = "cpu") -> dict:
     }
 
 def check_alpha_fixed_point(device: str = "cpu") -> dict:
-    """First FP: analytic bare α*=[N_φ/(N_a0√(π/2))]^{1/11}; stack poly 23°; seed-invariant."""
+    """First FP: analytic bare alpha_bare_analytic=[N_φ/(N_a0√(π/2))]^{1/11}; stack poly 23°; seed-invariant."""
     from mt_ca.si_constants import SI
 
     del device
@@ -611,7 +611,7 @@ def check_alpha_U0_soft_face(device: str = "cpu") -> dict:
     }
 
 def check_alpha_bridges(device: str = "cpu") -> dict:
-    """§8.2 audit — α*↔α_fs partial links (missed-readings probe)."""
+    """§8.2 audit — phase_saturation(residue) ↔ alpha_fs partial links (missed-readings probe)."""
     from mt_ca.si_constants import N12_FCC_CAUSAL_LINKS, SI
 
     del device
@@ -683,8 +683,8 @@ def check_alpha_bridges(device: str = "cpu") -> dict:
         "electroweak_tree_ok": electroweak_tree_ok,
         "alpha_fs_inv_ppm_vs_CODATA": abs(SI.alpha_fs_inv - SI.alpha_codata_inv) / SI.alpha_codata_inv * 1e6,
         "note": (
-            "§8.2 audit: δλ=α_fs/(4π)=α_fs(α*−1), B_V runner, N_φ=|N12|+1 PASS; "
-            "α*→α_fs cascade + e₀ derivation + lattice Coulomb sim OPEN"
+            "§8.2 audit: δλ=alpha_fs/(4π)=alpha_fs·(phase_saturation−1), B_V runner, N_φ=|N12|+1 PASS; "
+            "residue→alpha_fs cascade + e₀ derivation + lattice Coulomb sim OPEN"
         ),
     }
 

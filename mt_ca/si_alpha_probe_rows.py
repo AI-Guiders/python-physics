@@ -109,7 +109,7 @@ class SIAlphaProbeRows:
 
         Analytic (bare, λ=1/8 ⇒ m_H=v/2):
             m_e = α¹⁰ E_P √(π/2) / N_φ
-            α* = [ N_φ / (N_a0 √(π/2)) ]^{1/11}
+            alpha_bare_analytic = [ N_φ / (N_a0 √(π/2)) ]^{1/11}
 
         Analytic (stack, λ=1/8 + 2α/π):
             α¹¹ √λ(α) = N_φ / (2 N_a0 √π)
@@ -216,7 +216,7 @@ class SIAlphaProbeRows:
             and abs(mapped(a_stack, bare=False) - a_stack) / a_stack < 1e-12,
             "derivation_open": True,
             "note": (
-                "Analytic bare: α*=[N_φ/(N_a0√(π/2))]^{1/11}. "
+                "Analytic bare alpha_bare_analytic=[N_φ/(N_a0√(π/2))]^{1/11}. "
                 "Stack: (2/π)α²³+(1/8)α²²=[N_φ/(2 N_a0√π)]². "
                 "Exponent 11=8+2+1. "
                 "N_a0 optical or carrier N_c·137 (α_geom); see na0_from_carrier_row."
@@ -348,7 +348,7 @@ class SIAlphaProbeRows:
           NOT the definition of force, NOT a hop count by itself.
 
         Foot (empty cell, b=0):
-          α*−1 = Δφ_min/(2π) = 1/(4π)  — vacuum residue per tick.
+          phase_saturation − 1 = Δφ_min/(2π) = 1/(4π)  — vacuum residue per tick.
 
         Readouts (consequences, not meanings):
           F = α F_P / N² ;  α = N_c/N_a0 ;  α₀ = κ/M (coarse)  — expressions of the same coupling.
@@ -386,7 +386,7 @@ class SIAlphaProbeRows:
             {
                 "id": "identity_4pi_alpha_eq_alpha_over_residue",
                 "ratio": four_pi * alpha,
-                "maps_to": "4π·α = α/(α*−1) — tower sits on phase residue",
+                "maps_to": "4π·alpha_fs = alpha_fs/(phase_saturation−1) — tower sits on phase residue",
                 "status": "identity",
             },
             {
@@ -433,7 +433,7 @@ class SIAlphaProbeRows:
             "checks_ok": abs(residue - 1.0 / four_pi) < 1e-15
             and abs(four_pi * alpha - alpha / residue) < 1e-12,
             "note": (
-                "Meaning: α=phase↔vacuum coupling; phase residue α*−1=1/(4π). "
+                "Meaning: alpha_fs=phase↔vacuum coupling; phase residue phase_saturation−1=1/(4π). "
                 "F=F₀/M + soft face α derived; α₀ coarse. "
                 "alpha=soft face fundamentals."
             ),
@@ -444,7 +444,7 @@ class SIAlphaProbeRows:
 
         Amnesia construction (no α_fs / CODATA / π-poly as input):
           1. A5 + Heisenberg: Δφ_min = 1/2
-          2. Tick cycle 2π ⇒ residue r = Δφ_min/(2π) = 1/(4π); α* = 1+r
+          2. Tick cycle 2π ⇒ residue r = Δφ_min/(2π) = 1/(4π); phase_saturation = 1+r
           3. Emergent d=3 ⇒ Ω = 1/r = 4π; discrete N_φ = ⌈Ω⌉ = 13
           4. FCC body ⇒ κ, N₁₂, faces (6□+8△)
           5. Charge n∈ℤ appears (A10)

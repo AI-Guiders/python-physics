@@ -35,7 +35,7 @@ class SIUnitsRows:
         where α_geom^{-1}=137 from cuboctahedron combinatorics (§8.2·geo),
         m_e = CODATA T-anchor (same role as e₀).
 
-        Then α* from analytic/stack FP with this N_a0 (no optical Bohr).
+        Then alpha_bare_analytic / alpha_fp_stack (analytic / stack fixed point) with this N_a0 (no optical Bohr).
         Diff vs optical N_a0 ~ 0.026% (137 vs 137.036).
 
         Pure monomials in {13,12,8,512,2} do **not** stabilize stack FP

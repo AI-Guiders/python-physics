@@ -128,7 +128,7 @@ class SICarrierRows:
           · Floor+seed (§10.2): z≡0 deadlock; |z|≥z_min; vacuum_amplitude=z_min;
             per-cell gauge_fix forbidden on tick path.
           · Step algebra (§10.3): R(Φ)=ω^Φ only; Euler z+=iφz rejected (A3).
-          · Literals (§10.4): DX/DT/K_P/α* = as_code_dict SI paste, not free parameters.
+          · Literals (§10.4): DX/DT/K_P/phase_saturation = as_code_dict SI paste, not free parameters.
           · All closed as eng mirror of §0.5 / A3·A4 / §7 SI.
           · Soft: verify norm_drift threshold = sim hygiene.
         """
