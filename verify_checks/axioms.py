@@ -331,37 +331,6 @@ def check_a10_winding(size: int = 128, steps: int = 128, device: str = "cpu") ->
         "note": "n∈ℤ at seeds; |n|≥½ after evolution (T contour slice)",
     }
 
-def check_pauli_repel(device: str = "cpu") -> dict:
-    from mt_ca.carrier_core import CARRIER, carrier_step
-
-    dev = torch.device(device)
-    cfg_on = MConfig.for_stencil('hex', pauli_exclusion=True)
-    cfg_off = MConfig.for_stencil('hex', pauli_exclusion=False)
-    # Two dense parallel spinor lanes on M: μ₀ = μ₁ = 46 (46² = 2116 > K_P²/2 = 2048), φ₀ = φ₁ = 0.
-    # Overlap is an invariant of motion in the polar register; A16 acts as a Φ_Pauli = 256-tick phase impulse.
-    p0 = torch.tensor([[[46, 0, 46, 0]]], device=dev, dtype=torch.int32)
-    p_on, _, _ = carrier_step(p0, p0, cfg_on)
-    dphi_on = int(((p_on[..., 1] - p0[..., 1]) % CARRIER.n_ring).item())
-
-    p_off, _, _ = carrier_step(p0, p0, cfg_off)
-    dphi_off = int(((p_off[..., 1] - p0[..., 1]) % CARRIER.n_ring).item())
-
-    # Antiparallel control: μ₀ = μ₁ = 46, φ₁ - φ₀ = 256 (not parallel) -> 0 Pauli impulse
-    p_anti = torch.tensor([[[46, 0, 46, CARRIER.pauli_ticks]]], device=dev, dtype=torch.int32)
-    p_anti_next, _, _ = carrier_step(p_anti, p_anti, cfg_on)
-    dphi_anti = int(((p_anti_next[..., 1] - p_anti[..., 1]) % CARRIER.n_ring).item())
-
-    pauli_jump = (dphi_on - dphi_off) % CARRIER.n_ring
-    ok = (pauli_jump == CARRIER.pauli_ticks) and (dphi_off == 0) and (dphi_anti == 0)
-    return {
-        "id": "Pauli",
-        "pauli_phase_ticks_on": dphi_on,
-        "pauli_phase_ticks_off": dphi_off,
-        "pauli_phase_ticks_antiparallel": dphi_anti,
-        "expected_pauli_ticks": CARRIER.pauli_ticks,
-        "ok": ok,
-    }
-
 def check_a3_global_norm(size: int = 64, device: str = "cpu") -> dict:
     from mt_ca.conservation import a3_global_norm_report
 

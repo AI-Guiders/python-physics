@@ -21,7 +21,6 @@ from mt_ca.laplacian import _FCC_OFFSETS
 from mt_ca.m_to_t import decode_from_carrier as decode_spinor, encode_to_carrier as encode_spinor
 from mt_ca.projected_collision import (
     heisenberg_phi_min_int,
-    pauli_phi_int,
     saturating_phi_impulse,
 )
 from mt_ca.reversible import leapfrog_forward_fixed, leapfrog_reverse_fixed
@@ -409,48 +408,6 @@ def check_qm_stern_gerlach_su2_720(device: str = "cpu") -> dict:
         "rel_err_720_identity": rel_err_4pi_restore,
         "ok": ok,
         "note": "3D VORTEX_P on VACUUM_BOIL splits into two spinor channels with +/-p_floor(K) (p_floor*hL=s_0) and flips sign under 2*pi SU(2) rotation",
-    }
-
-
-def check_qm_pauli_hom_antibunching(device: str = "cpu") -> dict:
-    """Pauli exclusion on 3D VACUUM_BOIL world seed: undisturbed boil has 0 Pauli impulse, while parallel spinor overlap at rho_max triggers Phi_Pauli=256."""
-    dev = torch.device(device)
-    cfg = MConfig.for_ladder_floor("bohr", stencil="fcc")
-    expected_pauli_ticks = pauli_impulse_disc(phase_bits=cfg.phase_bits)
-    grid_n = PLANCK_CELL.N_phi
-    c_idx = grid_n // 2
-
-    # 1. Canonical 3D VACUUM_BOIL world seed: amplitude is 1 quantum a_Q < pauli_rho_min -> 0 Pauli repulsion everywhere
-    f_boil = vacuum_boil_fixed_3d(grid_n, grid_n, grid_n, device=dev)
-    ticks_boil_bg = int(torch.max(pauli_phi_int(f_boil, cfg)).item())
-
-    # 2. Two identical spinors overlapping at the central cell of f_boil at saturation scale (1 << frac_bits) -> triggers Phi_Pauli = 256
-    f_overlap = f_boil.clone()
-    sat_amp = 1 << cfg.frac_bits
-    f_overlap[c_idx, c_idx, c_idx, 0] = sat_amp
-    f_overlap[c_idx, c_idx, c_idx, 2] = sat_amp
-    ticks_parallel_overlap = int(pauli_phi_int(f_overlap, cfg)[c_idx, c_idx, c_idx].item())
-
-    # 3. Singly polarized channel at the central cell (pure spin-up: component 1 empty) -> 0 Pauli repulsion
-    f_single_spin = f_overlap.clone()
-    f_single_spin[c_idx, c_idx, c_idx, 2] = 0
-    f_single_spin[c_idx, c_idx, c_idx, 3] = 0
-    ticks_single_spin = int(pauli_phi_int(f_single_spin, cfg)[c_idx, c_idx, c_idx].item())
-
-    ok = (
-        ticks_boil_bg == 0
-        and ticks_parallel_overlap == expected_pauli_ticks
-        and ticks_single_spin == 0
-    )
-    return {
-        "id": "QM_pauli_hom_antibunching",
-        "world_seed": "vacuum_boil_fixed_3d",
-        "scale_K": cfg.scale_k,
-        "boil_background_pauli_ticks": ticks_boil_bg,
-        "parallel_overlap_pauli_ticks": ticks_parallel_overlap,
-        "single_polarized_pauli_ticks": ticks_single_spin,
-        "ok": ok,
-        "note": "On 3D VACUUM_BOIL seed: background boil has 0 Pauli ticks, doubly-occupied V_P triggers Phi_Pauli=256 (pi), single spin channel gives 0",
     }
 
 

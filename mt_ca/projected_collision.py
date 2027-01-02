@@ -14,7 +14,6 @@ from mt_ca.carrier_core import (
     edge_proj_sin_int,
     face_quadrant_ticks,
     int_neighbor_sum_core,
-    pauli_phi_core,
     signed_lanes_core,
     wrap_ring_signed,
 )
@@ -100,17 +99,6 @@ def saturating_phi_impulse(
     )
 
 
-def pauli_phi_int(f: torch.Tensor, cfg: MConfig) -> torch.Tensor:
-    """Delegate to carrier_core.pauli_phi_core."""
-    return pauli_phi_core(
-        f,
-        mod_bits=cfg.mod_bits,
-        frac_bits=cfg.frac_bits,
-        phi_min=heisenberg_phi_min_int(cfg),
-        enabled=cfg.pauli_exclusion,
-    )
-
-
 def projected_phi_int(f: torch.Tensor, cfg: MConfig) -> torch.Tensor:
     """Delegate to carrier_core.carrier_gate_phi."""
     return carrier_gate_phi(f, cfg)
@@ -188,17 +176,6 @@ def polar_phi_int(p: torch.Tensor, cfg: MConfig) -> torch.Tensor:
     from mt_ca.carrier_core import polar_phi_core
 
     return polar_phi_core(p, cfg)
-
-
-def polar_edge_flux_step_q(
-    mu: torch.Tensor,
-    phi: torch.Tensor,
-    cfg: MConfig,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Delegate to carrier_core.polar_edge_flux_step_q_core."""
-    from mt_ca.carrier_core import polar_edge_flux_step_q_core
-
-    return polar_edge_flux_step_q_core(mu, phi, cfg)
 
 
 def polar_step_fixed(

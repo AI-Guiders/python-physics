@@ -8,7 +8,6 @@ from mt_ca.carrier_core import (
     CANONICAL_CARRIER,
     carrier_reverse_core,
     carrier_step_core,
-    enforce_planck_cell_floor_core as enforce_planck_cell_floor,
 )
 from mt_ca.m_to_t import (
     decode_from_carrier,

@@ -7,7 +7,6 @@ import torch
 from mt_ca.config import MConfig
 from mt_ca.holomorphy import cr_phase_drive, holomorphy_sync_step
 from mt_ca.laplacian import neighbor_sum
-from mt_ca.topology import pauli_phi
 from mt_ca.update import apply_heisenberg_floor, macro_suppression, wrapped_phase_diff
 
 
@@ -82,7 +81,7 @@ def saturating_phase(z: torch.Tensor, cfg: MConfig) -> torch.Tensor:
     phase_diff = arg_phase_defect(z, cfg, apply_floor=True)
     phi_base = cfg.phase_scale * (cfg.phase_saturation / (rho + cfg.epsilon) * phase_diff - 1.0)
     phi = phi_base * macro_suppression(rho, cfg)
-    phi = phi + cr_phase_drive(z, cfg) + pauli_phi(z, cfg)
+    phi = phi + cr_phase_drive(z, cfg)
     return phi
 
 

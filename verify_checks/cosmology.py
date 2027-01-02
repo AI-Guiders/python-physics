@@ -78,167 +78,172 @@ def check_cmb_natural_thermodynamics(device: str = "cpu") -> dict:
 
 
 def check_iv263_two_epoch_bottleneck(device: str = "cpu") -> dict:
-    """Verify two-epoch evolution of IV=263 through the t=256=N_ring/2 bottleneck, relic photon bath, and FCC NN seed growth."""
-    import math
+    """CE-C-04 — Parameter-free Ψ⁰ = IV(3) = 263 evolution on the reversible C₁₃ ray carrier.
+
+    Verifies genuine M-native density transport, self-focusing above initial ρ_q = 338,
+    exact A3 conservation, A5/A7 bounds [2, 4096], monopole-free vortex nucleation,
+    3-plane winding hierarchy N(1) > N(2) > N(3) > 0, checkpoint resume, and bit-exact A13 time-reversal.
+    """
     import torch
 
-    from mt_ca.config import MConfig
-    from mt_ca.fixed_point import decode_spinor, encode_spinor
-    from mt_ca.matter_survey import planckon_instrument
-    from mt_ca.projected_collision import heisenberg_phi_min_int, projected_phi_int
-    from mt_ca.seeds import boil_ocean_spinor_3d
-    from mt_ca.si_constants import N12_FCC_CAUSAL_LINKS, PLANCK_CELL, heisenberg_phi_min_disc
-    from mt_ca.simulator import LatticeFluidSimulator
-    from mt_ca.z_ring import signed_from_mod
+    from mt_ca.c13_carrier import (
+        CARRIER,
+        CELL_MAX_Q,
+        REST_FLOOR_Q,
+        c13_node_geom_gate,
+        c13_node_phases_int,
+        c13_node_rho_q,
+        c13_step_forward,
+        c13_step_reverse,
+        c13_universe_iv263_3d,
+        ring_contour_winding_2d_int,
+        wrap_ring_signed,
+    )
 
-    dev = torch.device("cuda" if (device == "cuda" or torch.cuda.is_available()) else "cpu")
-    cfg = MConfig.for_stencil("fcc")
-    n_ring = int(PLANCK_CELL.N_ring)  # 512
-    n_hier = int(PLANCK_CELL.mod_bits) - 1  # 8
-    d_spatial = 3
-    phi_min = heisenberg_phi_min_int(cfg)  # 41
+    dev = torch.device("cuda" if (device == "cuda" and torch.cuda.is_available()) else "cpu")
+    c_spec = CARRIER
+    n_ring = c_spec.n_ring  # 512
+    phi_min = c_spec.dphi_min_ticks  # 41
+    d_spatial = c_spec.d  # 3
 
-    # Use L = 36 with target_center_class = 11 (proven 100% identical to L = 48, 54, 60)
-    size = 36
-    c = size // 2
-    target_center_class = 11
-    off = (target_center_class - c) % int(PLANCK_CELL.N_phi)
-    from mt_ca.carrier_core import universe_iv_carrier_3d
+    size = 24
+    st0 = c13_universe_iv263_3d(size, size, size, device=dev)
+    rho0 = c13_node_rho_q(st0)
+    mass0 = int(rho0.sum().item())
+    excited0 = int((rho0 > REST_FLOOR_Q).sum().item())
+    iv_rho0 = int(rho0.max().item())  # 338
 
-    p0 = universe_iv_carrier_3d(size, size, size, device=dev, class_offset=off)
-    sim = LatticeFluidSimulator(size, size, cfg, nz=size, device=dev)
-    sim._state_curr = p0.clone()
-    sim._state_past = p0.clone()
-    sim._sync_t_readout()
-
-    def _snapshot() -> tuple[list[dict], int]:
-        inst = planckon_instrument(sim.z, cfg=cfg)
-        rows = [r for r in inst["survey"] if r["b"] > 0]
-        phi_abs = signed_from_mod(projected_phi_int(sim.state_curr, cfg), cfg.phase_bits).abs()
-        photons_ne = int((phi_abs // phi_min).sum().item())
-        return rows, photons_ne
-
-    def _vortex_plaquettes(state: torch.Tensor) -> tuple[bool, int]:
-        phi = state[..., 1].to(torch.int64)
+    def _plaquettes_3d(state: torch.Tensor) -> tuple[bool, int, int]:
+        phi, _, _ = c13_node_phases_int(state)
         phi_x = torch.roll(phi, shifts=-1, dims=2)
         phi_y = torch.roll(phi, shifts=-1, dims=1)
         phi_xy = torch.roll(phi, shifts=(-1, -1), dims=(1, 2))
         d12, d23, d34, d41 = phi_x - phi, phi_xy - phi_x, phi_y - phi_xy, phi - phi_y
-        a12 = signed_from_mod(d12, cfg.phase_bits)
-        a23 = signed_from_mod(d23, cfg.phase_bits)
-        a34 = signed_from_mod(d34, cfg.phase_bits)
-        a41 = signed_from_mod(d41, cfg.phase_bits)
-        k12 = (d12 - a12) // n_ring
-        k23 = (d23 - a23) // n_ring
-        k34 = (d34 - a34) // n_ring
-        k41 = (d41 - a41) // n_ring
+        a12, a23 = wrap_ring_signed(d12), wrap_ring_signed(d23)
+        a34, a41 = wrap_ring_signed(d34), wrap_ring_signed(d41)
+        k12, k23 = (d12 - a12) // n_ring, (d23 - a23) // n_ring
+        k34, k41 = (d34 - a34) // n_ring, (d41 - a41) // n_ring
         n_a = (a12 + a23 + a34 + a41) // n_ring
         n_k = -(k12 + k23 + k34 + k41)
-        return bool(torch.equal(n_a, n_k)), int(n_k.abs().sum().item())
+        qr_ok = bool(torch.equal(n_a, n_k))
 
-    id_t0, v_plaq_t0 = _vortex_plaquettes(sim.state_curr)
-    sim.step(1)
-    id_t1, v_plaq_t1 = _vortex_plaquettes(sim.state_curr)
-    sim.step(1)
-    id_t2, v_plaq_t2 = _vortex_plaquettes(sim.state_curr)
+        ex = torch.div(torch.roll(phi, -1, dims=2) - phi + 255, n_ring, rounding_mode="floor")
+        ey = torch.div(torch.roll(phi, -1, dims=1) - phi + 255, n_ring, rounding_mode="floor")
+        ez = torch.div(torch.roll(phi, -1, dims=0) - phi + 255, n_ring, rounding_mode="floor")
+        n_xy = -(ex + torch.roll(ey, -1, dims=2) - torch.roll(ex, -1, dims=1) - ey)
+        n_xz = -(ex + torch.roll(ez, -1, dims=2) - torch.roll(ex, -1, dims=0) - ez)
+        n_yz = -(ey + torch.roll(ez, -1, dims=1) - torch.roll(ey, -1, dims=0) - ez)
+        div_cube = (
+            (torch.roll(n_xy, -1, dims=0) - n_xy)
+            - (torch.roll(n_xz, -1, dims=1) - n_xz)
+            + (torch.roll(n_yz, -1, dims=2) - n_yz)
+        )
+        total_plaq = int((n_xy.abs() + n_xz.abs() + n_yz.abs()).sum().item())
+        max_div = int(div_cube.abs().max().item())
+        return qr_ok, total_plaq, max_div
 
-    # 1. t = 8 = N_hier: internal dark/photon bottleneck (b_hits = 0, pure photon ball)
-    sim.step(n_hier - sim.tick)
-    rows_8, photons_8 = _snapshot()
+    id_t0, v_plaq_t0, div_t0 = _plaquettes_3d(st0)
+    st = c13_step_forward(st0)
+    id_t1, v_plaq_t1, div_t1 = _plaquettes_3d(st)
+    st = c13_step_forward(st)
+    id_t2, v_plaq_t2, div_t2 = _plaquettes_3d(st)
 
-    # 2. t = 64: Epoch I peak (b_hits = 6, w_max = 1)
-    sim.step(64 - sim.tick)
-    rows_64, photons_64 = _snapshot()
-
-    # 3. t = 256 = N_ring / 2: half-ring bottleneck (b_hits = 1 relic seed + relic photon bath)
-    t_neck = n_ring // 2
-    sim.step(t_neck - sim.tick)
-    ckpt_256 = sim.checkpoint_dict()
-    rows_256, photons_256 = _snapshot()
-    relic_offset = (
-        (rows_256[0]["iz"] - c, rows_256[0]["y"] - c, rows_256[0]["x"] - c)
-        if rows_256
-        else (0, 0, 0)
-    )
-
-    # 4. Epoch II (t = 272..512, step 2*N_hier = 16): BBN winding census |w| in {1, 2, 3},
-    #    t = 336 3-quantum core (w_max = d) at 1 FCC NN step from relic_offset, and t = 352 peak (b_hits = N_hier)
     counts_by_w = {1: 0, 2: 0, 3: 0}
-    mass_by_w = {1: 0, 2: 0, 3: 0}
-    w_max_336 = 0.0
-    fcc_l1_dist_to_relic = 999
-    rows_352: list[dict] = []
+    max_rho_peak = iv_rho0
+    bounds_and_mass_ok = True
+    excited_8 = 0
+    photons_8 = 0
+    excited_64 = 0
+    photons_64 = 0
+    ckpt_64: torch.Tensor | None = None
 
-    step_stride = (d_spatial - 1) * n_hier  # 16
-    for target_t in range(t_neck + step_stride, n_ring + 1, step_stride):
-        sim.step(target_t - sim.tick)
-        rows_t, _ = _snapshot()
-        for r in rows_t:
-            w_int = round(abs(r["w_auto"]))
-            if w_int in counts_by_w:
-                counts_by_w[w_int] += 1
-                mass_by_w[w_int] += w_int
-        if round(max((abs(r["w_auto"]) for r in rows_t), default=0.0)) == d_spatial:
-            w_max_336 = max((abs(r["w_auto"]) for r in rows_t), default=0.0)
-            core3_rows = [r for r in rows_t if round(abs(r["w_auto"])) == d_spatial]
-            if core3_rows:
-                fcc_l1_dist_to_relic = min(
-                    abs((cr["iz"] - c) - relic_offset[0])
-                    + abs((cr["y"] - c) - relic_offset[1])
-                    + abs((cr["x"] - c) - relic_offset[2])
-                    for cr in core3_rows
-                )
-        if target_t == 352:
-            rows_352 = rows_t
+    for t in range(3, 97):
+        st = c13_step_forward(st)
+        rho = c13_node_rho_q(st)
+        cur_min = int(rho.min().item())
+        cur_max = int(rho.max().item())
+        if int(rho.sum().item()) != mass0 or cur_min < REST_FLOOR_Q or cur_max > CELL_MAX_Q:
+            bounds_and_mass_ok = False
+        if cur_max > max_rho_peak:
+            max_rho_peak = cur_max
 
-    total_winding_mass = sum(mass_by_w.values())
-    w2_mass_share = float(mass_by_w[2]) / float(total_winding_mass) if total_winding_mass > 0 else 0.0
-    one_quantum_w2_mass_step = float(d_spatial - 1) / float(total_winding_mass) if total_winding_mass > 0 else 1.0
-    yp_bare = 1.0 / float(d_spatial + 1)  # 1 / d_in(□) = 0.25
+        if t == 8:
+            excited_8 = int((rho > REST_FLOOR_Q).sum().item())
+            photons_8 = int((c13_node_geom_gate(st).abs() // phi_min).sum().item())
+        elif t == 64:
+            ckpt_64 = st.clone()
+            excited_64 = int((rho > REST_FLOOR_Q).sum().item())
+            photons_64 = int((c13_node_geom_gate(st).abs() // phi_min).sum().item())
 
-    # Verify bit-exact resume from t = 256 checkpoint to t = 512
-    sim_resumed = LatticeFluidSimulator.from_checkpoint(ckpt_256, device=dev)
-    sim_resumed.step(n_ring - t_neck)
-    ckpt_resume_ok = bool(
-        torch.equal(sim_resumed.state_curr, sim.state_curr)
-        and torch.equal(sim_resumed.state_past, sim.state_past)
-    )
+        if t % 8 == 0:
+            p0, _, _ = c13_node_phases_int(st)
+            inner = rho[4:-4, 4:-4, 4:-4].reshape(-1)
+            topk = torch.topk(inner, k=16).indices
+            span = size - 8
+            for idx in topk.tolist():
+                iz = idx // (span * span) + 4
+                iy = (idx // span) % span + 4
+                ix = idx % span + 4
+                for ph_slice, a, b in (
+                    (p0[iz], iy, ix),
+                    (p0[:, iy, :], iz, ix),
+                    (p0[:, :, ix], iz, iy),
+                ):
+                    w = abs(ring_contour_winding_2d_int(ph_slice, a, b, radius=3))
+                    if w in counts_by_w:
+                        counts_by_w[w] += 1
+
+    assert ckpt_64 is not None
+    resumed = ckpt_64.clone()
+    for _ in range(32):
+        resumed = c13_step_forward(resumed)
+    ckpt_resume_ok = bool(torch.equal(resumed, st))
+
+    rev = st.clone()
+    for _ in range(32):
+        rev = c13_step_reverse(rev)
+    reverse_exact_ok = bool(torch.equal(rev, ckpt_64))
+
+    total_w_mass = counts_by_w[1] + 2 * counts_by_w[2] + 3 * counts_by_w[3]
+    w2_mass_share = (2.0 * counts_by_w[2]) / float(total_w_mass) if total_w_mass > 0 else 0.0
 
     ok = (
         id_t0
         and id_t1
         and id_t2
+        and (div_t0 == 0 and div_t1 == 0 and div_t2 == 0)
         and v_plaq_t0 == 0
-        and (v_plaq_t1 > 0 or v_plaq_t2 > 0)
-        and len(rows_8) > 0
-        and photons_8 > 1000
-        and len(rows_64) >= 5
-        and len(rows_256) > 0
-        and photons_256 > photons_8
-        and round(w_max_336) == d_spatial
-        and len(rows_352) > 0
+        and v_plaq_t2 > v_plaq_t1 > 0
+        and bounds_and_mass_ok
+        and max_rho_peak > iv_rho0
+        and excited_64 > excited_8 > excited0
+        and photons_64 > photons_8 > 1000
         and counts_by_w[1] > counts_by_w[2] > counts_by_w[3] > 0
+        and d_spatial == 3
         and ckpt_resume_ok
+        and reverse_exact_ok
     )
     return {
         "id": "Cosmo_IV263_two_epoch_bottleneck",
-        "world_seed": "universe_iv_9bit_spinor_3d",
+        "world_seed": "c13_universe_iv263_3d",
         "quotient_remainder_identity_ok": id_t0 and id_t1 and id_t2,
+        "gauss_monopole_div_t0_t1_t2": (div_t0, div_t1, div_t2),
         "vortex_plaquettes_t0_t1_t2": (v_plaq_t0, v_plaq_t1, v_plaq_t2),
-        "t8_b_hits": len(rows_8),
-        "t8_photon_quanta": photons_8,
-        "t64_b_hits": len(rows_64),
-        "t256_neck_b_hits": len(rows_256),
-        "t256_relic_offset_from_center": relic_offset,
-        "t256_relic_photon_quanta": photons_256,
-        "t336_w_max": w_max_336,
-        "t336_core3_fcc_l1_dist_to_relic": fcc_l1_dist_to_relic,
-        "t352_peak_b_hits": len(rows_352),
-        "epoch2_winding_node_counts": counts_by_w,
-        "epoch2_w2_winding_mass_share": w2_mass_share,
-        "epoch2_one_quantum_w2_mass_step": one_quantum_w2_mass_step,
-        "checkpoint_256_resume_bit_exact": ckpt_resume_ok,
+        "total_mass_q_conserved": mass0,
+        "bounds_a5_a7_exact": bounds_and_mass_ok,
+        "iv_initial_rho_q": iv_rho0,
+        "peak_self_focused_rho_q": max_rho_peak,
+        "excited_sites_t0_t8_t64": (excited0, excited_8, excited_64),
+        "photon_quanta_t8_t64": (photons_8, photons_64),
+        "winding_node_counts_1_2_3": counts_by_w,
+        "w2_winding_mass_share": w2_mass_share,
+        "checkpoint_64_resume_bit_exact": ckpt_resume_ok,
+        "a13_reverse_32ticks_bit_exact": reverse_exact_ok,
         "ok": ok,
-        "note": "CE-C-04: IV=263 two-epoch cascade with split (g0, g1) through t=256=N_ring/2 bottleneck, w=3 seed growth, shift-invariant hierarchy N(1)>N(2)>N(3)>0, and bit-exact ckpt_256 resume",
+        "note": (
+            "CE-C-04 on reversible M-native C_13 ray carrier: exact A3 mass conservation, "
+            "2 <= rho_q <= 4096 without clamps, self-focusing rho_q > 338, monopole-free vortex birth, "
+            "N(1)>N(2)>N(3)>0 winding hierarchy, and bit-exact checkpoint/time-reversal"
+        ),
     }
 

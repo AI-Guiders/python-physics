@@ -161,18 +161,6 @@ def pythagorean_rotator_int(
     return px, py, pr
 
 
-def isqrt_int64(n: torch.Tensor) -> torch.Tensor:
-    """Exact integer floor square root ⌊√n⌋ for non-negative int64 tensors (Newton-Heron in ℤ, no float)."""
-    x = n.to(torch.int64)
-    est = torch.ones_like(x) << 6
-    for _ in range(7):
-        den = torch.where(est > 0, est, torch.ones_like(est))
-        est = (est + x // den) >> 1
-    est = torch.where(est * est > x, est - 1, est)
-    est = torch.where((est + 1) * (est + 1) <= x, est + 1, est)
-    return torch.where(x <= 0, torch.zeros_like(x), est)
-
-
 def signed_phi_ticks(phi: torch.Tensor, mod_bits: int = CANONICAL_CARRIER.mod_bits) -> torch.Tensor:
     """Fold integer ring ticks Φ ∈ Z_{N_ring} into signed ticks ∈ (−Φ_Pauli, +Φ_Pauli]."""
     return wrap_ring_signed(phi.to(torch.int64), mod_bits)
@@ -213,18 +201,6 @@ def carrier_saturating_gate_core(
     return mod_lane_core(phi_signed, mod_bits)
 
 
-def enforce_planck_cell_floor_core(
-    state: torch.Tensor,
-    *,
-    mod_bits: int = CANONICAL_CARRIER.mod_bits,
-) -> torch.Tensor:
-    """A5 + §3.12.6: no hV cell is exact zero — minimum 1 amplitude quantum on M (no CPU-GPU sync)."""
-    dead = state.abs().sum(dim=-1) == 0
-    out = state.clone()
-    out[..., 0] = torch.where(dead, torch.ones_like(out[..., 0]), out[..., 0])
-    return mod_lane_core(out, mod_bits)
-
-
 def signed_lanes_core(state: torch.Tensor, mod_bits: int = CANONICAL_CARRIER.mod_bits) -> torch.Tensor:
     """Ring lanes [0, N_ring) → signed integer representatives in (−N_ring/2, N_ring/2]."""
     return torch.stack(
@@ -242,24 +218,6 @@ def int_neighbor_sum_core(state_signed: torch.Tensor, stencil: str = "fcc") -> t
     for lane_i in range(state_signed.shape[-1]):
         out[..., lane_i] = neighbor_sum(f64[..., lane_i], stencil)
     return out
-
-
-def pauli_phi_core(
-    state: torch.Tensor,
-    *,
-    mod_bits: int = CANONICAL_CARRIER.mod_bits,
-    frac_bits: int = CANONICAL_CARRIER.frac_bits,
-    phi_min: int = CANONICAL_CARRIER.dphi_min_ticks,
-    enabled: bool = True,
-) -> torch.Tensor:
-    """§3.10.4: parallel spinors on V_P in polar register [μ₀, φ₀, μ₁, φ₁] → Φ_Pauli = N_ring/2 ticks."""
-    return pauli_polar_phi_core(
-        state,
-        mod_bits=mod_bits,
-        frac_bits=frac_bits,
-        phi_min=phi_min,
-        enabled=enabled,
-    )
 
 
 def carrier_gate_phi(
@@ -452,161 +410,16 @@ def polar_component_phi_core(
     return phi_imp, zi // q_sq
 
 
-def pauli_polar_phi_core(
-    p: torch.Tensor,
-    *,
-    mod_bits: int = CANONICAL_CARRIER.mod_bits,
-    frac_bits: int = CANONICAL_CARRIER.frac_bits,
-    phi_min: int = CANONICAL_CARRIER.dphi_min_ticks,
-    enabled: bool = True,
-) -> torch.Tensor:
-    """§3.10.4: parallel spinors on V_P in polar register [μ₀, φ₀, μ₁, φ₁] → Φ_Pauli = N_ring/2 ticks."""
-    if not enabled:
-        return torch.zeros(p.shape[:-1], device=p.device, dtype=torch.int64)
-    mu0 = p[..., 0].to(torch.int64)
-    phi0 = p[..., 1].to(torch.int64)
-    mu1 = p[..., 2].to(torch.int64)
-    phi1 = p[..., 3].to(torch.int64)
-    kp = 1 << frac_bits
-    rho_min_q = (kp * kp) // 2
-    dense = (mu0 * mu0 > rho_min_q) & (mu1 * mu1 > rho_min_q)
-    parallel = wrap_ring_signed(phi1 - phi0, mod_bits).abs() < phi_min
-    bad = dense & parallel
-    pauli_ticks = (1 << mod_bits) >> 1
-    return torch.where(bad, torch.full_like(mu0, pauli_ticks), torch.zeros_like(mu0))
-
-
 def polar_phi_core(p: torch.Tensor, cfg=None, *, include_even_deficit: bool = True) -> torch.Tensor:
     """Gate Φ ∈ Z_{N_ring} on polar register [μ₀, φ₀, μ₁, φ₁] — both components fused in one pass."""
     mod_bits = CANONICAL_CARRIER.mod_bits
-    frac_bits = CANONICAL_CARRIER.frac_bits
-    pauli_on = True if cfg is None else cfg.pauli_exclusion
-    phi_min = CANONICAL_CARRIER.dphi_min_ticks
     n_ring = CANONICAL_CARRIER.n_ring
     mu_both = p[..., 0::2].to(torch.int64)
     phi_both = p[..., 1::2].to(torch.int64) % n_ring
     p_both, _ = polar_component_phi_core(mu_both, phi_both, cfg, include_even_deficit=include_even_deficit)
     p0, p1 = p_both[..., 0], p_both[..., 1]
     phi_imp = torch.where(p1.abs() > p0.abs(), p1, p0)
-    if pauli_on:
-        p_pauli = pauli_polar_phi_core(
-            p,
-            mod_bits=mod_bits,
-            frac_bits=frac_bits,
-            phi_min=phi_min,
-            enabled=True,
-        )
-        phi_imp = wrap_ring_signed(phi_imp + p_pauli, mod_bits)
     return mod_lane_core(phi_imp, mod_bits)
-
-
-def polar_edge_flux_step_q_core(
-    mu: torch.Tensor,
-    phi: torch.Tensor,
-    cfg=None,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Conservative edge-flux transport of cell weight q = μ² along lattice links (Theorem 11.4)."""
-    from mt_ca.laplacian import _FCC_OFFSETS, stencil_n_links
-
-    mod_bits = CANONICAL_CARRIER.mod_bits
-    frac_bits = CANONICAL_CARRIER.frac_bits
-    stencil = "fcc" if cfg is None else cfg.stencil
-
-    n_ring = 1 << mod_bits
-    q_sq = face_quadrant_ticks(mod_bits)
-    n_links = stencil_n_links(stencil)
-    q_max = 1 << (2 * frac_bits)
-    _, sv = ring_face_lut_core(n_ring, mu.device)
-
-    q = mu.to(torch.int64) * mu.to(torch.int64)
-    div_j = torch.zeros_like(q, dtype=torch.int64)
-
-    if stencil == "fcc":
-        for dz, dy, dx in _FCC_OFFSETS[:6]:
-            mu_n = torch.roll(torch.roll(torch.roll(mu.to(torch.int64), shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            phi_n = torch.roll(torch.roll(torch.roll(phi.to(torch.int64), shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            dphi_xy = (phi.to(torch.int64) - phi_n) % n_ring
-            j_raw = (mu.to(torch.int64) * mu_n * sv[dphi_xy]) // (n_links * q_sq)
-            q_n = torch.roll(torch.roll(torch.roll(q, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            cap_pos = torch.minimum((q - 1) // n_links, (q_max - q_n) // n_links)
-            cap_neg = torch.minimum((q_n - 1) // n_links, (q_max - q) // n_links)
-            j_edge = torch.where(j_raw >= 0, torch.minimum(j_raw, cap_pos), -torch.minimum(-j_raw, cap_neg))
-            j_back = torch.roll(torch.roll(torch.roll(j_edge, shifts=-dz, dims=-3), shifts=-dy, dims=-2), shifts=-dx, dims=-1)
-            div_j = div_j + j_edge - j_back
-    elif stencil in ("n4", "hex"):
-        for dy, dx in ((-1, 0), (0, 1)):
-            mu_n = torch.roll(torch.roll(mu.to(torch.int64), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            phi_n = torch.roll(torch.roll(phi.to(torch.int64), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            dphi_xy = (phi.to(torch.int64) - phi_n) % n_ring
-            j_raw = (mu.to(torch.int64) * mu_n * sv[dphi_xy]) // (n_links * q_sq)
-            q_n = torch.roll(torch.roll(q, shifts=dy, dims=-2), shifts=dx, dims=-1)
-            cap_pos = torch.minimum((q - 1) // n_links, (q_max - q_n) // n_links)
-            cap_neg = torch.minimum((q_n - 1) // n_links, (q_max - q) // n_links)
-            j_edge = torch.where(j_raw >= 0, torch.minimum(j_raw, cap_pos), -torch.minimum(-j_raw, cap_neg))
-            j_back = torch.roll(torch.roll(j_edge, shifts=-dy, dims=-2), shifts=-dx, dims=-1)
-            div_j = div_j + j_edge - j_back
-    else:
-        raise ValueError(f"Unknown stencil: {stencil!r}")
-
-    q_next = q - div_j
-    mu_next = isqrt_int64(q_next).to(torch.int32)
-    return mu_next, div_j
-
-
-def pauli_edge_flux_step_q_nocap(
-    q: torch.Tensor,
-    phi: torch.Tensor,
-    cfg=None,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Parameter-free Pauli-vacuum edge-flux transport on O_2(3) (ZERO cap, clamp, or mod W).
-
-    Matches `lean/Constructive/PauliTransport.lean` (`pauliFlux`, `pauli_step_in_bounds`):
-      den = n_links * q_sq * q_max  (= 12 * 128 * 4096 = 6_291_456 on FCC).
-      J(x->y) =  ((q_x - 1) * (q_max - q_y) * s)     // den   if s >= 0
-                -((q_y - 1) * (q_max - q_x) * (-s))  // den   if s < 0
-    Guarantees A3 (sum div_j == 0), A5 (q >= 1), A7 (q <= q_max) purely by algebra.
-    """
-    from mt_ca.laplacian import _FCC_OFFSETS, stencil_n_links
-
-    mod_bits = CANONICAL_CARRIER.mod_bits
-    frac_bits = CANONICAL_CARRIER.frac_bits
-    stencil = "fcc" if cfg is None else cfg.stencil
-
-    n_ring = 1 << mod_bits
-    q_sq = face_quadrant_ticks(mod_bits)
-    n_links = stencil_n_links(stencil)
-    q_max = 1 << (2 * frac_bits)
-    den = n_links * q_sq * q_max
-    _, sv = ring_face_lut_core(n_ring, q.device)
-
-    q_i = q.to(torch.int64)
-    phi_i = phi.to(torch.int64)
-    div_j = torch.zeros_like(q_i, dtype=torch.int64)
-
-    if stencil == "fcc":
-        for dz, dy, dx in _FCC_OFFSETS[:6]:
-            q_n = torch.roll(torch.roll(torch.roll(q_i, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            phi_n = torch.roll(torch.roll(torch.roll(phi_i, shifts=dz, dims=-3), shifts=dy, dims=-2), shifts=dx, dims=-1)
-            s = sv[(phi_i - phi_n) % n_ring]
-            j_pos = ((q_i - 1) * (q_max - q_n) * s) // den
-            j_neg = -(((q_n - 1) * (q_max - q_i) * (-s)) // den)
-            j_edge = torch.where(s >= 0, j_pos, j_neg)
-            j_back = torch.roll(torch.roll(torch.roll(j_edge, shifts=-dz, dims=-3), shifts=-dy, dims=-2), shifts=-dx, dims=-1)
-            div_j = div_j + j_edge - j_back
-    elif stencil in ("n4", "hex"):
-        for dy, dx in ((-1, 0), (0, 1)):
-            q_n = torch.roll(torch.roll(q_i, shifts=dy, dims=-2), shifts=dx, dims=-1)
-            phi_n = torch.roll(torch.roll(phi_i, shifts=dy, dims=-2), shifts=dx, dims=-1)
-            s = sv[(phi_i - phi_n) % n_ring]
-            j_pos = ((q_i - 1) * (q_max - q_n) * s) // den
-            j_neg = -(((q_n - 1) * (q_max - q_i) * (-s)) // den)
-            j_edge = torch.where(s >= 0, j_pos, j_neg)
-            j_back = torch.roll(torch.roll(j_edge, shifts=-dy, dims=-2), shifts=-dx, dims=-1)
-            div_j = div_j + j_edge - j_back
-    else:
-        raise ValueError(f"Unknown stencil: {stencil!r}")
-
-    return q_i - div_j, div_j
 
 
 def polar_phi_pair_core(
@@ -614,24 +427,11 @@ def polar_phi_pair_core(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Per-spinor-component gates (Φ₀, Φ₁) ∈ Z_{N_ring} without forcing both lanes to share one scalar."""
     mod_bits = CANONICAL_CARRIER.mod_bits
-    frac_bits = CANONICAL_CARRIER.frac_bits
-    pauli_on = True if cfg is None else cfg.pauli_exclusion
-    phi_min = CANONICAL_CARRIER.dphi_min_ticks
     n_ring = CANONICAL_CARRIER.n_ring
     mu_both = p[..., 0::2].to(torch.int64)
     phi_both = p[..., 1::2].to(torch.int64) % n_ring
     p_both, _ = polar_component_phi_core(mu_both, phi_both, cfg, include_even_deficit=include_even_deficit)
     p0, p1 = p_both[..., 0], p_both[..., 1]
-    if pauli_on:
-        p_pauli = pauli_polar_phi_core(
-            p,
-            mod_bits=mod_bits,
-            frac_bits=frac_bits,
-            phi_min=phi_min,
-            enabled=True,
-        )
-        p0 = wrap_ring_signed(p0 + p_pauli, mod_bits)
-        p1 = wrap_ring_signed(p1 + p_pauli, mod_bits)
     return mod_lane_core(p0, mod_bits), mod_lane_core(p1, mod_bits)
 
 

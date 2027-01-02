@@ -7,24 +7,6 @@ import torch
 from mt_ca.config import MConfig
 
 
-def pauli_phi(z: torch.Tensor, cfg: MConfig) -> torch.Tensor:
-    """§3.10.4: parallel spinors in one V_P → K_P repulsion via extra gate phase."""
-    if not cfg.pauli_exclusion:
-        return torch.zeros(z.shape[:-1], device=z.device, dtype=z.real.dtype)
-
-    z1 = z[..., 0]
-    z2 = z[..., 1]
-    rho1 = z1.abs().square()
-    rho2 = z2.abs().square()
-    dot = z1.conj() * z2
-    cos2 = dot.real.square() + dot.imag.square()
-    denom = rho1 * rho2 + 1e-12
-    parallel = (cos2 / denom) > cfg.pauli_overlap_cos**2
-    dense = (rho1 > cfg.pauli_rho_min) & (rho2 > cfg.pauli_rho_min)
-    bad = parallel & dense
-    return torch.where(bad, torch.full_like(rho1, cfg.pauli_impulse), torch.zeros_like(rho1))
-
-
 def _contour_min_rho(
     rho: torch.Tensor,
     *,

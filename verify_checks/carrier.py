@@ -964,3 +964,129 @@ def check_lean4_carrier_bridge(device: str = "cpu") -> dict:
     }
 
 
+def check_c13_ray_carrier(device: str = "cpu") -> dict:
+    """Reversible M-native 13-channel cuboctahedral star carrier C_13 (Lean C13.1-C13.7 parity)."""
+    from mt_ca.c13_carrier import (
+        CELL_MAX_Q,
+        RAY_MAX_Q,
+        REST_FLOOR_Q,
+        REST_MAX_Q,
+        atan2_l1_ring_int,
+        c13_collide_forward,
+        c13_collide_reverse,
+        c13_node_geom_gate,
+        c13_node_phases_int,
+        c13_node_rho_q,
+        c13_node_spin_vec,
+        c13_pauli_predicate,
+        c13_radial_step,
+        c13_step_forward,
+        c13_step_reverse,
+        c13_vacuum_boil_3d,
+        ring_contour_winding_2d_int,
+    )
+
+    dev = torch.device("cuda" if (device == "cuda" and torch.cuda.is_available()) else "cpu")
+
+    # 1. Lean C13.7 single-node IV=263 emission & roundtrip
+    iv_node = torch.zeros((1, 1, 1, 13, 4), dtype=torch.int64, device=dev)
+    iv_node[0, 0, 0, 0] = torch.tensor([338, 128, 0, 0], device=dev)
+    for m in range(1, 7):
+        iv_node[0, 0, 0, m] = torch.tensor([0, 128, 123, 0], device=dev)
+    for m in range(7, 13):
+        iv_node[0, 0, 0, m] = torch.tensor([0, 128, 0, 0], device=dev)
+    iv_rad = c13_radial_step(iv_node)
+    iv_out = c13_collide_forward(iv_node)
+    lean_iv_ok = (
+        int(iv_rad[0, 0, 0, 0, 0].item()) == 326
+        and int(iv_rad[0, 0, 0, 1, 0].item()) == 1
+        and int(c13_node_rho_q(iv_out).item()) == 338
+        and bool(torch.equal(c13_collide_reverse(iv_out), iv_node))
+    )
+
+    # 2. SU(2)-invariant Pauli singlet coexistence at rho_q=4096 vs oblique-axis triplet bounce at rho_q=2304
+    sing = torch.zeros((1, 1, 1, 13, 4), dtype=torch.int64, device=dev)
+    sing[0, 0, 0, 0] = torch.tensor([REST_MAX_Q, 73, 0, 41], device=dev)
+    for m in range(1, 5):
+        sing[0, 0, 0, m] = torch.tensor([RAY_MAX_Q, 256 - 73, 0, (41 + 256) % 512], device=dev)
+    for m in range(5, 9):
+        sing[0, 0, 0, m] = torch.tensor([RAY_MAX_Q, 0, 0, 0], device=dev)
+    for m in range(9, 13):
+        sing[0, 0, 0, m] = torch.tensor([RAY_MAX_Q, 256, 0, 256], device=dev)
+    sing_ok = (
+        int(c13_node_rho_q(sing).item()) == CELL_MAX_Q
+        and bool((c13_node_spin_vec(sing) == 0).all())
+        and not bool(c13_pauli_predicate(sing).item())
+    )
+
+    trip = torch.zeros((1, 1, 1, 13, 4), dtype=torch.int64, device=dev)
+    trip[0, 0, 0, 0] = torch.tensor([REST_MAX_Q, 73, 17, 41], device=dev)
+    for k in range(5):
+        trip[0, 0, 0, 1 + k] = torch.tensor([RAY_MAX_Q, 73, 17, 41], device=dev)
+    trip_ok = (
+        int(c13_node_rho_q(trip).item()) == 2304
+        and bool(c13_pauli_predicate(trip).item())
+    )
+
+    # 3. Isotropic vacuum stationarity + 3D vortex persistence and A13 reversibility
+    vac0 = c13_vacuum_boil_3d(8, 8, 8, device=dev)
+    vac1 = c13_step_forward(vac0)
+    vac_ok = (
+        bool((c13_node_rho_q(vac1) == REST_FLOOR_Q).all())
+        and bool((c13_node_geom_gate(vac1) == 0).all())
+        and not bool(c13_pauli_predicate(vac1).any())
+        and bool(torch.equal(c13_collide_forward(vac1), vac1))
+        and bool(torch.equal(c13_step_reverse(vac1), vac0))
+    )
+
+    L = 36
+    c = L // 2
+    vort0 = c13_vacuum_boil_3d(L, L, L, device=dev)
+    zz, yy, xx = torch.meshgrid(
+        torch.arange(L, dtype=torch.int64, device=dev),
+        torch.arange(L, dtype=torch.int64, device=dev),
+        torch.arange(L, dtype=torch.int64, device=dev),
+        indexing="ij",
+    )
+    dy = yy - c
+    dx = xx - c
+    dz = zz - c
+    in_core = ((dy * dy + dx * dx) <= 25) & (dz.abs() <= 5)
+    beta_prof = torch.clamp(256 - 16 * torch.clamp(dy.abs() + dx.abs(), min=8), min=0, max=128)
+    theta_ring = atan2_l1_ring_int(dy, dx)
+    vort0[..., 0, 0] = torch.where(in_core, torch.full_like(zz, 146), vort0[..., 0, 0])
+    vort0[..., :, 1] = beta_prof.unsqueeze(-1)
+    vort0[..., :, 3] = theta_ring.unsqueeze(-1)
+
+    mass0 = int(c13_node_rho_q(vort0).sum().item())
+    vort = vort0.clone()
+    for _ in range(12):
+        vort = c13_step_forward(vort)
+    rho12 = c13_node_rho_q(vort)
+    _, _, chi12 = c13_node_phases_int(vort)
+    w_chi = ring_contour_winding_2d_int(chi12[c], c, c, radius=4)
+    for _ in range(12):
+        vort = c13_step_reverse(vort)
+    vortex_ok = (
+        w_chi == 1
+        and int(rho12.sum().item()) == mass0
+        and int(rho12.min().item()) >= REST_FLOOR_Q
+        and int(rho12.max().item()) <= CELL_MAX_Q
+        and bool(torch.equal(vort, vort0))
+    )
+
+    ok = lean_iv_ok and sing_ok and trip_ok and vac_ok and vortex_ok
+    return {
+        "id": "C13_ray_carrier",
+        "lean_c13_7_iv_parity_ok": lean_iv_ok,
+        "pauli_singlet_4096_coexist_ok": sing_ok,
+        "pauli_triplet_oblique_bounce_ok": trip_ok,
+        "iso_vacuum_stationary_ok": vac_ok,
+        "vortex_3d_w_chi_t12": w_chi,
+        "vortex_3d_roundtrip_exact_ok": vortex_ok,
+        "ok": ok,
+        "note": "Root-free M-native C_13 star carrier: exact A1/A3/A4/A5/A7/A12/A13/A14/A16 + 3D vortex persistence + Lean C13.7 parity",
+    }
+
+
+

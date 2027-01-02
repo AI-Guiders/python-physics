@@ -419,11 +419,9 @@ def check_local_gates_solid_neuro_photo(device: str = "cpu") -> dict:
     """Compute / Bio / Chem — Local Heisenberg (81=3^4 deadband) & Pauli (256-tick mirror, 2-tick S_1 delay) gates, Cauchy/FQHE, Hodgkin-Huxley, photosynthesis, and 12=7+5 harmony."""
     import torch
     from mt_ca.config import MConfig
-    from mt_ca.fixed_point import encode_spinor, leapfrog_invert
-    from mt_ca.laplacian import _FCC_OFFSETS
+    from mt_ca.fixed_point import encode_spinor
     from mt_ca.projected_collision import (
         apply_heisenberg_floor_signed,
-        pauli_phi_int,
         projected_step_fixed,
     )
     from mt_ca.seeds import universe_iv_9bit_spinor_3d
@@ -465,24 +463,7 @@ def check_local_gates_solid_neuro_photo(device: str = "cpu") -> dict:
         fp_rev, fc_rev = carrier_reverse(fp_rev, fc_rev, cfg_on)
     rev_max_err = int((fc_rev - f0).abs().max().item())
 
-    # 2. Verify 2-tick causal light-cone delay of local Pauli gate on polar register [μ₀, φ₀, μ₁, φ₁]
-    c = grid_n // 2
-    f_curr_p = f0.clone()
-    f_past_p = f0.clone()
-    f_curr_p[c, c, c] = torch.tensor([60, 0, 60, 75], dtype=torch.int32, device=dev)
-    f_past_p[c, c, c] = torch.tensor([60, 0, 60, 100], dtype=torch.int32, device=dev)
-    for dz, dy, dx in _FCC_OFFSETS:
-        f_curr_p[c + dz, c + dy, c + dx] = torch.tensor([60, 0, 60, 75], dtype=torch.int32, device=dev)
-        f_past_p[c + dz, c + dy, c + dx] = torch.tensor([60, 0, 60, 100], dtype=torch.int32, device=dev)
-
-    c13_pts = [(0, 0, 0)] + list(_FCC_OFFSETS)
-    pauli_c13_t0 = sum(int(pauli_phi_int(f_curr_p, cfg_on)[c + dz, c + dy, c + dx] > 0) for dz, dy, dx in c13_pts)
-    f_curr_p, f_past_p, _ = projected_step_fixed(f_curr_p, f_past_p, cfg_on)
-    pauli_c13_t1 = sum(int(pauli_phi_int(f_curr_p, cfg_on)[c + dz, c + dy, c + dx] > 0) for dz, dy, dx in c13_pts)
-    f_curr_p, f_past_p, _ = projected_step_fixed(f_curr_p, f_past_p, cfg_on)
-    pauli_c13_t2 = sum(int(pauli_phi_int(f_curr_p, cfg_on)[c + dz, c + dy, c + dx] > 0) for dz, dy, dx in c13_pts)
-
-    # 3. Verify 64x64 unitary DFT template-basis bridge and exact Weyl-Schwinger relation U_Q V_P = omega_64^-1 V_P U_Q
+    # 2. Verify 64x64 unitary DFT template-basis bridge and exact Weyl-Schwinger relation U_Q V_P = omega_64^-1 V_P U_Q
     k_p = 1 << cfg_on.frac_bits  # 64
     eye_kp = torch.eye(k_p, dtype=torch.complex128, device=dev)
     u_q = torch.roll(eye_kp, shifts=1, dims=0)
@@ -496,16 +477,12 @@ def check_local_gates_solid_neuro_photo(device: str = "cpu") -> dict:
         and deadband_sim == row["heisenberg_deadband_states"]
         and rev_max_err == 0
         and ballistic_cells_h_on > 10 * ballistic_cells_h_off
-        and pauli_c13_t0 == 0
-        and pauli_c13_t1 == 0
-        and pauli_c13_t2 >= 5
         and weyl_comm_err < 1e-14
     )
     return {
         "id": "Local_gates_solid_neuro_photo",
         "heisenberg_deadband_states": deadband_sim,
         "ballistic_cells_h_on_vs_off": (ballistic_cells_h_on, ballistic_cells_h_off),
-        "pauli_c13_t0_t1_t2": (pauli_c13_t0, pauli_c13_t1, pauli_c13_t2),
         "weyl_pq_commutator_max_err": weyl_comm_err,
         "info_equiv_macro_cell_bits": row["info_equiv_macro_cell_bits"],
         "caspar_klug_principal_capsomers": row["caspar_klug_principal_capsomers"],
